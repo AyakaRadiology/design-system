@@ -251,6 +251,7 @@ export function validateScales(css: string, schema: Schema): Violation[] {
 
 /**
  * Every colour token must map to its runtime variable in `@theme inline`.
+ * Repeated inline declarations must all use that same variable.
  *
  * A colour with no mapping generates no utility, so the only way to reach it
  * from a component is the literal that rule L1 exists to reject — the token
@@ -262,13 +263,12 @@ export function validateTailwindMapping(css: string, schema: Schema): Violation[
     const violations: Violation[] = [];
     for (const [name, spec] of Object.entries(schema.tokens)) {
         if (spec.type !== "color") continue;
+        const inlineMappings = declared
+            .get(`color-${name}`)
+            ?.filter(({ selector }) => selector === THEME_INLINE);
         if (
-            !declared
-                .get(`color-${name}`)
-                ?.some(
-                    ({ selector, value }) =>
-                        selector === THEME_INLINE && value === `var(--${name})`,
-                )
+            !inlineMappings?.length ||
+            inlineMappings.some(({ value }) => value !== `var(--${name})`)
         )
             violations.push({ code: "missing", token: name, where: THEME_INLINE });
     }
