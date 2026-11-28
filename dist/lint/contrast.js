@@ -118,7 +118,10 @@ export function deltaE(a, b) {
 /* Digits are part of a token name — the categorical chart slots are
  * `--chart-1`..`--chart-5`. */
 // Capture the whole declaration value so parseOklch rejects trailing garbage.
-const TOKEN_PATTERN = /--([a-z0-9-]+):\s*(oklch\([^;}]*)(?=[;}]|$)/g;
+const TOKEN_PATTERN = /(?:^|[;{}])\s*--([a-z0-9-]+)\s*:\s*([^;{}]*)/g;
+const COLOUR_TOKENS = new Set(Object.entries(schema.tokens)
+    .filter(([, spec]) => spec.type === "color")
+    .map(([name]) => name));
 /**
  * Every `--name: oklch(…)` declaration in a CSS block, by token name.
  *
@@ -127,10 +130,18 @@ const TOKEN_PATTERN = /--([a-z0-9-]+):\s*(oklch\([^;}]*)(?=[;}]|$)/g;
  * `color-mix()` colors such as --trace-glow are not parsed by this helper.
  */
 export function parseTokens(css, includeAlpha = false) {
+    return readTokens(css.replace(COMMENT_PATTERN, ""), includeAlpha);
+}
+function readTokens(css, includeAlpha, mode) {
     const tokens = new Map();
-    for (const [, name, value] of css.replace(COMMENT_PATTERN, "").matchAll(TOKEN_PATTERN)) {
-        if (!name || !value)
+    for (const [, name, value] of css.matchAll(TOKEN_PATTERN)) {
+        if (!name || value === undefined)
             continue;
+        if (!/^oklch\(/i.test(value)) {
+            if (mode !== undefined && COLOUR_TOKENS.has(name))
+                throw new Error(`${mode} --${name} must be an OKLCH colour, got "${value.trim()}"`);
+            continue;
+        }
         const parsed = parseOklch(value.replace(/\s*!\s*important\s*$/i, ""));
         if (includeAlpha || parsed.alpha === 1)
             tokens.set(name, parsed);
@@ -194,6 +205,8 @@ function topLevelBlocks(css) {
  *     unexamined.
  *   - a colour-declaring nested rule, whose palette applies separately from
  *     its enclosing mode and must not overwrite that mode's declarations.
+ *   - schema colour values the floors cannot measure, including aliases that
+ *     would override a measurable declaration in the same block.
  *
  * Blocks that declare no colour tokens are none of this gate's business and
  * pass without comment: `@theme`'s type scale, the `@theme inline` mappings,
@@ -207,10 +220,7 @@ export function tokenBlocks(css, includeAlpha = false) {
     if (code.includes(SCHEME_QUERY))
         throw new Error(`the voice CSS declares a "${SCHEME_QUERY}" block, but the floors only iterate ` +
             `"${LIGHT}" and "${DARK}" — a mode selected by the OS is a palette nothing checks`);
-    const colourTokens = new Set(Object.entries(schema.tokens)
-        .filter(([, spec]) => spec.type === "color")
-        .map(([name]) => name));
-    const declaresSchemaColour = (body) => [...body.matchAll(/(?:^|[;{}])\s*--([a-z0-9-]+)\s*:/g)].some(([, name]) => name !== undefined && colourTokens.has(name));
+    const declaresSchemaColour = (body) => [...body.matchAll(TOKEN_PATTERN)].some(([, name]) => name !== undefined && COLOUR_TOKENS.has(name));
     const declaring = topLevelBlocks(code)
         .map((block) => {
         for (const nested of topLevelBlocks(block.body)) {
@@ -222,7 +232,7 @@ export function tokenBlocks(css, includeAlpha = false) {
         }
         return {
             prelude: block.prelude,
-            tokens: parseTokens(block.body, includeAlpha),
+            tokens: readTokens(block.body, includeAlpha, block.prelude === LIGHT || block.prelude === DARK ? block.prelude : undefined),
             declaresColour: declaresSchemaColour(block.body),
         };
     })
