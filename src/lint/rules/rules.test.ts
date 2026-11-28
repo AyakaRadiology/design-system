@@ -351,6 +351,19 @@ describe("L5 — raw control", () => {
 
 describe("L6 — token hygiene", () => {
     it.each([
+        ["@theme", []],
+        [":root", ["--spacing is neither a schema token nor an extension"]],
+    ])("checks the Tailwind spacing unit in %s", (selector, messages) => {
+        const ctx = context();
+        const css = postcss.parse(`${selector} { --spacing: 0.25rem; }`);
+        expect(RULES.L6.checkCss?.(ctx.themeFile, css, ctx)).toEqual(
+            messages.map((message) =>
+                expect.objectContaining({ rule: "L6", message: expect.stringContaining(message) }),
+            ),
+        );
+    });
+
+    it.each([
         ["@theme { --*: initial; }", []],
         ["@theme inline { --*: initial; }", []],
         ["@theme { --color-*: initial; }", []],

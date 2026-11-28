@@ -27,7 +27,8 @@ const TAILWIND_NAMESPACES = [
     "breakpoint-",
 ];
 const isTailwindThemeDeclaration = (name, selector, value) => (selector === "@theme" || selector.startsWith("@theme ")) &&
-    ((name === "*" && value === "initial") ||
+    (name === "spacing" ||
+        (name === "*" && value === "initial") ||
         TAILWIND_NAMESPACES.some((prefix) => name.startsWith(prefix)));
 /**
  * L6 — one file owns the tokens, and extensions say they are extensions.
