@@ -32,7 +32,8 @@ const TAILWIND_NAMESPACES = [
 
 const isTailwindThemeDeclaration = (name: string, selector: string, value: string) =>
     (selector === "@theme" || selector.startsWith("@theme ")) &&
-    ((name === "*" && value === "initial") ||
+    (name === "spacing" ||
+        (name === "*" && value === "initial") ||
         TAILWIND_NAMESPACES.some((prefix) => name.startsWith(prefix)));
 
 /**
