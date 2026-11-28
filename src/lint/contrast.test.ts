@@ -223,6 +223,13 @@ describe("tokenBlocks — the theme guard", () => {
         expect([...tokenBlocks(`${ROOT}\n${DARK}`).keys()]).toEqual([":root", ".dark"]);
     });
 
+    it.each([
+        { mode: ":root", css: `${ROOT.slice(0, -1)} --text: var(--bg); }` },
+        { mode: ".dark", css: `${ROOT} ${DARK.slice(0, -1)} --text : white }` },
+    ])("rejects an unmeasurable colour override in $mode", ({ css, mode }) => {
+        expect(() => tokenBlocks(css, true)).toThrow(`${mode} --text`);
+    });
+
     it("ignores blocks that declare no colour tokens", () => {
         const scales = "@theme { --text-xs: 0.75rem; }";
         const base = "@layer base { body { background: var(--bg-subtle); } }";

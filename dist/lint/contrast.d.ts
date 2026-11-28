@@ -59,6 +59,8 @@ export declare function parseTokens(css: string, includeAlpha?: boolean): Map<st
  *     unexamined.
  *   - a colour-declaring nested rule, whose palette applies separately from
  *     its enclosing mode and must not overwrite that mode's declarations.
+ *   - schema colour values the floors cannot measure, including aliases that
+ *     would override a measurable declaration in the same block.
  *
  * Blocks that declare no colour tokens are none of this gate's business and
  * pass without comment: `@theme`'s type scale, the `@theme inline` mappings,
