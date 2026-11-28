@@ -167,6 +167,35 @@ describe("validateTailwindMapping", () => {
         ]);
     });
 
+    const accentSchema = {
+        ...schema,
+        tokens: Object.fromEntries(
+            Object.entries(schema.tokens).filter(([name]) => name === "accent"),
+        ),
+    };
+    const correctAccent = "@theme inline { --color-accent: var(--accent); }";
+    const wrongAccent = "@theme inline { --color-accent: var(--accent-fg); }";
+
+    it.each([
+        ["last", `${correctAccent}\n${wrongAccent}`],
+        ["first", `${wrongAccent}\n${correctAccent}`],
+    ])("rejects conflicting inline colour mappings when the wrong mapping is %s", (_, css) => {
+        expect(validateTailwindMapping(css, accentSchema)).toEqual([
+            { code: "missing", token: "accent", where: "@theme inline" },
+        ]);
+    });
+
+    it.each([
+        ["a single correct mapping", correctAccent],
+        ["repeated identical mappings", `${correctAccent}\n${correctAccent}`],
+        [
+            "an unrelated non-inline declaration",
+            `${correctAccent}\n:root { --color-accent: var(--accent-fg); }`,
+        ],
+    ])("accepts %s", (_, css) => {
+        expect(validateTailwindMapping(css, accentSchema)).toEqual([]);
+    });
+
     it("reports a colour token with no utility mapping", () => {
         expect(
             validateTailwindMapping("@theme inline {\n  --color-bg: var(--bg);\n}", schema).length,
