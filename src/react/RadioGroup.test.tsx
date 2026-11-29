@@ -2,6 +2,7 @@
 import { DirectionProvider } from "@radix-ui/react-direction";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { expect, it, vi } from "vitest";
 import { RadioGroup } from "./RadioGroup.js";
 
@@ -55,6 +56,37 @@ it.each(["vertical", "horizontal"] as const)(
         expect(screen.getByRole("radio", { name: "a" })).toBeChecked();
     },
 );
+
+function RadioGroupWithFollowUp() {
+    const [value, setValue] = useState("a");
+    return (
+        <form>
+            <RadioGroup
+                value={value}
+                onValueChange={(nextValue) => {
+                    setValue(nextValue);
+                    if (nextValue === "b") screen.getByRole("textbox", { name: "Details" }).focus();
+                }}
+                options={[
+                    { value: "a", label: "a" },
+                    { value: "b", label: "b" },
+                ]}
+            />
+            <input aria-label="Details" />
+        </form>
+    );
+}
+
+it("preserves focus moved by onValueChange during arrow selection", async () => {
+    const user = userEvent.setup();
+    render(<RadioGroupWithFollowUp />);
+    await user.tab();
+    expect(screen.getByRole("radio", { name: "a" })).toHaveFocus();
+
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("radio", { name: "b" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Details" })).toHaveFocus();
+});
 
 it("uses inherited RTL direction for horizontal arrow selection and wrapping", async () => {
     const user = userEvent.setup();
