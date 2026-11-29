@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
@@ -35,6 +35,38 @@ it.each([undefined, "vertical", "horizontal"] as const)(
         }
     },
 );
+
+it.each([
+    ["vertical", "ArrowRight"],
+    ["vertical", "ArrowLeft"],
+    ["horizontal", "ArrowDown"],
+    ["horizontal", "ArrowUp"],
+] as const)("tabs without selecting after holding %s group key %s", async (orientation, key) => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(
+        <form>
+            <RadioGroup
+                orientation={orientation}
+                defaultValue="a"
+                options={[{ value: "a", label: "First group" }]}
+            />
+            <RadioGroup onValueChange={change} options={[{ value: "b", label: "Second group" }]} />
+        </form>,
+    );
+    await user.tab();
+    const first = screen.getByRole("radio", { name: "First group" });
+    const second = screen.getByRole("radio", { name: "Second group" });
+    expect(first).toHaveFocus();
+    expect(second).not.toBeChecked();
+
+    fireEvent.keyDown(first, { key });
+    await user.tab();
+
+    expect(second).toHaveFocus();
+    expect(change).not.toHaveBeenCalled();
+    expect(second).not.toBeChecked();
+});
 
 it.each(["vertical", "horizontal"] as const)(
     "preserves same-axis selection with orientation=%s",
@@ -87,6 +119,43 @@ it("tabs into an unselected group without selecting while an outside arrow is he
     expect.soft(change).not.toHaveBeenCalled();
     expect.soft(new FormData(form).has("source")).toBe(false);
     expect(screen.queryByRole("radio", { checked: true })).toBeNull();
+});
+
+it.each([
+    ["End", "ArrowDown", "a"],
+    ["Home", "ArrowUp", "d"],
+    ["PageDown", "ArrowDown", "a"],
+    ["PageUp", "ArrowUp", "d"],
+])("applies %s then %s in order before timers run", (boundaryKey, arrowKey, expectedValue) => {
+    vi.useFakeTimers();
+    try {
+        const change = vi.fn();
+        render(
+            <RadioGroup
+                loop
+                orientation="vertical"
+                defaultValue="b"
+                onValueChange={change}
+                options={["a", "b", "c", "d"].map((value) => ({ value, label: value }))}
+            />,
+        );
+        const second = screen.getByRole("radio", { name: "b" });
+        second.focus();
+        fireEvent.keyDown(second, { key: boundaryKey });
+        expect(second).toBeChecked();
+        const focused = document.activeElement;
+        if (!focused) throw new Error("Expected a focused radio");
+        fireEvent.keyDown(focused, { key: arrowKey });
+
+        act(() => vi.runAllTimers());
+
+        const expected = screen.getByRole("radio", { name: expectedValue });
+        expect(expected).toBeChecked();
+        expect(expected).toHaveFocus();
+        expect(change.mock.calls).toEqual([[expectedValue]]);
+    } finally {
+        vi.useRealTimers();
+    }
 });
 
 function RadioGroupWithFollowUp() {
