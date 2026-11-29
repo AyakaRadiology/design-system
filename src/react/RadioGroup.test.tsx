@@ -36,6 +36,38 @@ it.each([undefined, "vertical", "horizontal"] as const)(
     },
 );
 
+it.each([
+    ["vertical", "ArrowRight"],
+    ["vertical", "ArrowLeft"],
+    ["horizontal", "ArrowDown"],
+    ["horizontal", "ArrowUp"],
+] as const)("tabs without selecting after holding %s group key %s", async (orientation, key) => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(
+        <form>
+            <RadioGroup
+                orientation={orientation}
+                defaultValue="a"
+                options={[{ value: "a", label: "First group" }]}
+            />
+            <RadioGroup onValueChange={change} options={[{ value: "b", label: "Second group" }]} />
+        </form>,
+    );
+    await user.tab();
+    const first = screen.getByRole("radio", { name: "First group" });
+    const second = screen.getByRole("radio", { name: "Second group" });
+    expect(first).toHaveFocus();
+    expect(second).not.toBeChecked();
+
+    fireEvent.keyDown(first, { key });
+    await user.tab();
+
+    expect(second).toHaveFocus();
+    expect(change).not.toHaveBeenCalled();
+    expect(second).not.toBeChecked();
+});
+
 it.each(["vertical", "horizontal"] as const)(
     "preserves same-axis selection with orientation=%s",
     async (orientation) => {

@@ -19,18 +19,18 @@ function navigationDirection(key, dir, orientation) {
         return dir === "rtl" ? -1 : 1;
     if (key === "ArrowLeft")
         return dir === "rtl" ? 1 : -1;
-    return 0;
+    return undefined;
 }
 /**
  * Radix owns the radio semantics, roving tab stop and form participation.
  *
- * Keyboard selection is handled synchronously here. Radix 1.4.7 coordinates
+ * Keyboard selection is handled synchronously here. Radix coordinates
  * arrow selection through a `document` listener, but React 19 handles the
  * root-container event first; depending on timing, focus can move before Radix
  * records that an arrow is held. Committing with the target item's click keeps
  * controlled and uncontrolled state, callbacks and the hidden form input on
- * Radix's normal path. Stopping the keydown prevents its document listener
- * from observing the same arrow and moving or selecting a second time.
+ * Radix's normal path. Stop every arrow keydown, including off-axis arrows,
+ * so Radix cannot treat a later focus change as arrow navigation.
  */
 export function RadioGroup({ options, value, defaultValue, onValueChange, id, name, disabled, required, orientation = "vertical", dir, loop, className, ...aria }) {
     const groupId = useId();
@@ -57,16 +57,26 @@ export function RadioGroup({ options, value, defaultValue, onValueChange, id, na
         }
         // Radix resolves its root's dir from both the prop and DirectionProvider.
         const direction = navigationDirection(event.key, group.getAttribute("dir"), orientation);
-        if (direction === 0 && !focusFirst && !focusLast)
-            return;
+        const focusKey = focusFirst || focusLast;
+        if (!focusKey) {
+            if (direction === undefined)
+                return;
+            // Stop every arrow, including off-axis ones, so Radix cannot treat a later focus change as arrow navigation.
+            event.stopPropagation();
+            if (direction === 0)
+                return;
+        }
         event.preventDefault();
-        event.stopPropagation();
+        if (focusKey)
+            event.stopPropagation();
         const items = Array.from(group.querySelectorAll(ENABLED_RADIO_SELECTOR));
         if (focusFirst || focusLast) {
             // Move focus before the next keydown can use the previous item.
             (focusFirst ? items[0] : items.at(-1))?.focus();
             return;
         }
+        if (direction === undefined)
+            return;
         const currentIndex = items.indexOf(event.currentTarget);
         if (currentIndex === -1)
             throw new Error("Focused RadioGroup item is not in the roving order");
