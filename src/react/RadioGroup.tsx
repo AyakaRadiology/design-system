@@ -89,14 +89,29 @@ export function RadioGroup({
 
         const group = event.currentTarget.closest(RADIOGROUP_SELECTOR);
         if (!group) throw new Error("RadioGroup item is missing its radiogroup root");
+        const focusFirst = event.key === "Home" || event.key === "PageUp";
+        const focusLast = event.key === "End" || event.key === "PageDown";
+        if (
+            (focusFirst || focusLast) &&
+            (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+        ) {
+            return;
+        }
+
         // Radix resolves its root's dir from both the prop and DirectionProvider.
         const direction = navigationDirection(event.key, group.getAttribute("dir"), orientation);
-        if (direction === 0) return;
+        if (direction === 0 && !focusFirst && !focusLast) return;
 
         event.preventDefault();
         event.stopPropagation();
 
         const items = Array.from(group.querySelectorAll<HTMLButtonElement>(ENABLED_RADIO_SELECTOR));
+        if (focusFirst || focusLast) {
+            // Move focus before the next keydown can use the previous item.
+            (focusFirst ? items[0] : items.at(-1))?.focus();
+            return;
+        }
+
         const currentIndex = items.indexOf(event.currentTarget);
         if (currentIndex === -1)
             throw new Error("Focused RadioGroup item is not in the roving order");
