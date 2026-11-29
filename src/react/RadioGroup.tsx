@@ -1,5 +1,11 @@
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
-import { type KeyboardEvent, type ReactNode, useId } from "react";
+import {
+    type ComponentPropsWithRef,
+    type KeyboardEvent,
+    type ReactNode,
+    useId,
+    useRef,
+} from "react";
 import { cn } from "./cn.js";
 
 const RADIOGROUP_SELECTOR = '[role="radiogroup"]';
@@ -44,6 +50,33 @@ export interface RadioGroupProps {
     "aria-describedby"?: string;
     "aria-invalid"?: boolean;
     className?: string;
+}
+
+function RadioButton({ onFocus, onClick, ...props }: ComponentPropsWithRef<"button">) {
+    const handlingFocus = useRef(false);
+    return (
+        <button
+            type="button"
+            {...props}
+            onFocus={(event) => {
+                handlingFocus.current = true;
+                try {
+                    onFocus?.(event);
+                } finally {
+                    handlingFocus.current = false;
+                }
+            }}
+            onClick={(event) => {
+                // Radix tracks arrows at document scope and can click during focus.
+                // Keep its focus bookkeeping and let explicit activation handle selection.
+                if (handlingFocus.current) {
+                    event.stopPropagation();
+                    return;
+                }
+                onClick?.(event);
+            }}
+        />
+    );
 }
 
 /**
@@ -160,6 +193,7 @@ export function RadioGroup({
             {options.map((option, index) => (
                 <div key={option.value} className="flex min-h-8 items-center gap-2">
                     <RadioGroupPrimitive.Item
+                        asChild
                         data-ds-control="radio"
                         id={`${groupId}-${index}`}
                         value={option.value}
@@ -167,7 +201,9 @@ export function RadioGroup({
                         onKeyDown={handleItemKeyDown}
                         className="peer flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg data-[state=checked]:border-accent disabled:opacity-50"
                     >
-                        <RadioGroupPrimitive.Indicator className="size-2 rounded-full bg-accent" />
+                        <RadioButton>
+                            <RadioGroupPrimitive.Indicator className="size-2 rounded-full bg-accent" />
+                        </RadioButton>
                     </RadioGroupPrimitive.Item>
                     <label
                         htmlFor={`${groupId}-${index}`}

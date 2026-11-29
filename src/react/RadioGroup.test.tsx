@@ -89,6 +89,38 @@ it.each(["vertical", "horizontal"] as const)(
     },
 );
 
+it("tabs into an unselected group without selecting while an outside arrow is held", async () => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(
+        <form aria-label="Settings">
+            <button type="button">Previous control</button>
+            <RadioGroup
+                aria-label="Source"
+                name="source"
+                onValueChange={change}
+                options={[
+                    { value: "sensor", label: "Sensor" },
+                    { value: "manual", label: "Manual" },
+                ]}
+            />
+        </form>,
+    );
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Previous control" })).toHaveFocus();
+    await user.keyboard("{ArrowDown>}");
+    await user.tab();
+    await user.keyboard("{/ArrowDown}");
+
+    const sensor = screen.getByRole("radio", { name: "Sensor" });
+    const form = screen.getByRole<HTMLFormElement>("form", { name: "Settings" });
+    expect(sensor).toHaveFocus();
+    expect(sensor).toHaveAttribute("tabindex", "0");
+    expect.soft(change).not.toHaveBeenCalled();
+    expect.soft(new FormData(form).has("source")).toBe(false);
+    expect(screen.queryByRole("radio", { checked: true })).toBeNull();
+});
+
 it.each([
     ["End", "ArrowDown", "a"],
     ["Home", "ArrowUp", "d"],
