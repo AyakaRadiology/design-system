@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
@@ -88,6 +88,43 @@ it.each(["vertical", "horizontal"] as const)(
         expect(screen.getByRole("radio", { name: "a" })).toBeChecked();
     },
 );
+
+it.each([
+    ["End", "ArrowDown", "a"],
+    ["Home", "ArrowUp", "d"],
+    ["PageDown", "ArrowDown", "a"],
+    ["PageUp", "ArrowUp", "d"],
+])("applies %s then %s in order before timers run", (boundaryKey, arrowKey, expectedValue) => {
+    vi.useFakeTimers();
+    try {
+        const change = vi.fn();
+        render(
+            <RadioGroup
+                loop
+                orientation="vertical"
+                defaultValue="b"
+                onValueChange={change}
+                options={["a", "b", "c", "d"].map((value) => ({ value, label: value }))}
+            />,
+        );
+        const second = screen.getByRole("radio", { name: "b" });
+        second.focus();
+        fireEvent.keyDown(second, { key: boundaryKey });
+        expect(second).toBeChecked();
+        const focused = document.activeElement;
+        if (!focused) throw new Error("Expected a focused radio");
+        fireEvent.keyDown(focused, { key: arrowKey });
+
+        act(() => vi.runAllTimers());
+
+        const expected = screen.getByRole("radio", { name: expectedValue });
+        expect(expected).toBeChecked();
+        expect(expected).toHaveFocus();
+        expect(change.mock.calls).toEqual([[expectedValue]]);
+    } finally {
+        vi.useRealTimers();
+    }
+});
 
 function RadioGroupWithFollowUp() {
     const [value, setValue] = useState("a");
