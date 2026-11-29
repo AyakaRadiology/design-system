@@ -109,8 +109,9 @@ export function RadioGroup({
 
         const nextItem = items[nextIndex];
         if (!nextItem || nextItem === event.currentTarget) return;
-        nextItem.click();
+        // Let onValueChange move focus after the radio receives it.
         nextItem.focus();
+        nextItem.click();
     };
     return (
         <RadioGroupPrimitive.Root
