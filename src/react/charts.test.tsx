@@ -41,8 +41,20 @@ describe("Sparkline", () => {
     });
 
     it("leaves a gap at a non-finite value instead of drawing a false line", () => {
-        const { container } = render(<Sparkline points={[0, Number.NaN, 10]} />);
-        expect(d(container, "primary")).toBe("M1.00 23.00M99.00 1.00");
+        const { container } = render(<Sparkline points={[0, 0, Number.NaN, 10, 10]} />);
+        expect(d(container, "primary")).toBe("M1.00 23.00L25.50 23.00M74.50 1.00L99.00 1.00");
+    });
+
+    it("draws both isolated primary samples when a comparison is present", () => {
+        const { container } = render(
+            <Sparkline points={[8, Number.NaN, 32]} comparison={[20, 20, 20]} />,
+        );
+        expect(d(container, "primary")).toBe("M1.00 23.00h0M99.00 1.00h0");
+        expect(container.querySelector('[data-ds-series="primary"]')).toHaveAttribute(
+            "stroke-linecap",
+            "round",
+        );
+        expect(d(container, "comparison")).toBe("M1.00 12.00L50.00 12.00L99.00 12.00");
     });
 
     it("centres a flat series and draws nothing for no data", () => {
