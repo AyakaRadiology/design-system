@@ -21,10 +21,10 @@ function path(values, [low, high]) {
     const step = values.length > 1 ? (WIDTH - 2 * PAD) / (values.length - 1) : 0;
     let drawing = false;
     const commands = [];
-    values.forEach((value, index) => {
+    for (const [index, value] of values.entries()) {
         if (!Number.isFinite(value)) {
             drawing = false;
-            return;
+            continue;
         }
         // A flat series sits in the middle rather than on an edge.
         const ratio = span === 0 ? 0.5 : (value - low) / span;
@@ -32,8 +32,11 @@ function path(values, [low, high]) {
         const x = PAD + index * step;
         const y = HEIGHT - PAD - clamped * (HEIGHT - 2 * PAD);
         commands.push(`${drawing ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`);
+        // A zero-length segment lets the round linecap paint an isolated sample.
+        if (!drawing && !Number.isFinite(values[index + 1]))
+            commands.push("h0");
         drawing = true;
-    });
+    }
     return commands.join("");
 }
 /**
