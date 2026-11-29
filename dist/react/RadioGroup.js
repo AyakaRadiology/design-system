@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
-import { useId } from "react";
+import { useId, useRef, } from "react";
 import { cn } from "./cn.js";
 const RADIOGROUP_SELECTOR = '[role="radiogroup"]';
 const ENABLED_RADIO_SELECTOR = '[role="radio"]:not(:disabled)';
@@ -20,6 +20,26 @@ function navigationDirection(key, dir, orientation) {
     if (key === "ArrowLeft")
         return dir === "rtl" ? 1 : -1;
     return 0;
+}
+function RadioButton({ onFocus, onClick, ...props }) {
+    const handlingFocus = useRef(false);
+    return (_jsx("button", { type: "button", ...props, onFocus: (event) => {
+            handlingFocus.current = true;
+            try {
+                onFocus?.(event);
+            }
+            finally {
+                handlingFocus.current = false;
+            }
+        }, onClick: (event) => {
+            // Radix tracks arrows at document scope and can click during focus.
+            // Keep its focus bookkeeping and let explicit activation handle selection.
+            if (handlingFocus.current) {
+                event.stopPropagation();
+                return;
+            }
+            onClick?.(event);
+        } }));
 }
 /**
  * Radix owns the radio semantics, roving tab stop and form participation.
@@ -72,5 +92,5 @@ export function RadioGroup({ options, value, defaultValue, onValueChange, id, na
         nextItem.focus();
         nextItem.click();
     };
-    return (_jsx(RadioGroupPrimitive.Root, { id: id, name: name, value: value, defaultValue: defaultValue, onValueChange: onValueChange, disabled: disabled, required: required, orientation: orientation, dir: dir, loop: loop, "aria-label": aria["aria-label"], "aria-labelledby": aria["aria-labelledby"], "aria-describedby": aria["aria-describedby"], "aria-invalid": aria["aria-invalid"], className: cn("flex gap-2", orientation === "vertical" ? "flex-col" : "flex-row flex-wrap", className), children: options.map((option, index) => (_jsxs("div", { className: "flex min-h-8 items-center gap-2", children: [_jsx(RadioGroupPrimitive.Item, { "data-ds-control": "radio", id: `${groupId}-${index}`, value: option.value, disabled: option.disabled, onKeyDown: handleItemKeyDown, className: "peer flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg data-[state=checked]:border-accent disabled:opacity-50", children: _jsx(RadioGroupPrimitive.Indicator, { className: "size-2 rounded-full bg-accent" }) }), _jsx("label", { htmlFor: `${groupId}-${index}`, className: "text-sm text-text peer-disabled:opacity-50", children: option.label })] }, option.value))) }));
+    return (_jsx(RadioGroupPrimitive.Root, { id: id, name: name, value: value, defaultValue: defaultValue, onValueChange: onValueChange, disabled: disabled, required: required, orientation: orientation, dir: dir, loop: loop, "aria-label": aria["aria-label"], "aria-labelledby": aria["aria-labelledby"], "aria-describedby": aria["aria-describedby"], "aria-invalid": aria["aria-invalid"], className: cn("flex gap-2", orientation === "vertical" ? "flex-col" : "flex-row flex-wrap", className), children: options.map((option, index) => (_jsxs("div", { className: "flex min-h-8 items-center gap-2", children: [_jsx(RadioGroupPrimitive.Item, { asChild: true, "data-ds-control": "radio", id: `${groupId}-${index}`, value: option.value, disabled: option.disabled, onKeyDown: handleItemKeyDown, className: "peer flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg data-[state=checked]:border-accent disabled:opacity-50", children: _jsx(RadioButton, { children: _jsx(RadioGroupPrimitive.Indicator, { className: "size-2 rounded-full bg-accent" }) }) }), _jsx("label", { htmlFor: `${groupId}-${index}`, className: "text-sm text-text peer-disabled:opacity-50", children: option.label })] }, option.value))) }));
 }
