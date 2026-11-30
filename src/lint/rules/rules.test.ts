@@ -211,6 +211,22 @@ describe("L2 — inline style", () => {
 });
 
 describe("L3 — off-scale value", () => {
+    it.each(["scroll-mt-5", "md:scroll-px-7"])("allows scroll spacing in %s", (classes) => {
+        const file = "consumer.tsx";
+        const source = parseTsx(file, `<div className="${classes}" />`);
+        expect(RULES.L3.checkTsx?.(file, source, context())).toEqual([]);
+    });
+
+    it.each(["mt-5", "foo mt-5", "md:mt-5", "md:-mt-5"])(
+        "flags off-scale layout spacing in %s",
+        (classes) => {
+            const file = "consumer.tsx";
+            const source = parseTsx(file, `<div className="${classes}" />`);
+            const findings = RULES.L3.checkTsx?.(file, source, context());
+            expect(findings?.map((finding) => finding.rule)).toEqual(["L3"]);
+        },
+    );
+
     it.each(["mt-[-13px]", "-mt-[13px]"])("catches negative arbitrary spacing in %s", (classes) => {
         const file = "consumer.tsx";
         const source = parseTsx(file, `<div className="${classes}" />`);
