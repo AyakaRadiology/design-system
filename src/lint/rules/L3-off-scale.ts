@@ -12,9 +12,10 @@ const ARBITRARY_LENGTH = /\[(?:[a-z-]+:)?-?[0-9.]+(?:px|rem|em)\]/;
  * Width and max-width utilities are exempt by construction: they are not in
  * this prefix list, because `w-96` and `max-w-3xl` are the sanctioned way to
  * size a container.
+ * The leading boundary excludes names such as `scroll-mt-5` and keeps negative utilities.
  */
 const OFF_SCALE_SPACING =
-    /\b(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y|space-x|space-y)-(?:5|7|9|11)\b/;
+    /(?<![\w-])-?(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y|space-x|space-y)-(?:5|7|9|11)\b/;
 
 const PATTERN = new RegExp(`${ARBITRARY_LENGTH.source}|${OFF_SCALE_SPACING.source}`);
 
