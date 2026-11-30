@@ -7,6 +7,7 @@ import {
     oklchToSrgb,
     parseOklch,
     parseTokens,
+    type Rgb,
     relativeLuminance,
     tokenBlocks,
 } from "./contrast.js";
@@ -88,16 +89,16 @@ describe("parseOklch", () => {
 });
 
 describe("oklchToSrgb", () => {
-    it("maps the achromatic ends to black and white", () => {
-        expect(oklchToSrgb(0, 0, 0)).toEqual([0, 0, 0]);
-        for (const channel of oklchToSrgb(1, 0, 0)) expect(channel).toBeCloseTo(1, 6);
+    it("maps the lightness endpoints to black and white even with chroma", () => {
+        expect(oklchToSrgb(1, 0.2, 250)).toEqual([1, 1, 1]);
+        expect(oklchToSrgb(0, 0.2, 250)).toEqual([0, 0, 0]);
     });
 
-    it("clamps a colour outside the sRGB gamut rather than returning nonsense", () => {
-        for (const channel of oklchToSrgb(0.5, 0.9, 150)) {
-            expect(channel).toBeGreaterThanOrEqual(0);
-            expect(channel).toBeLessThanOrEqual(1);
-        }
+    it("reduces chroma for an out-of-gamut colour at intermediate lightness", () => {
+        const [r, g, b] = oklchToSrgb(0.5, 0.9, 150);
+        expect(r).toBe(0);
+        expect(g).toBeCloseTo(0.48478, 4);
+        expect(b).toBeCloseTo(0.14611, 4);
     });
 });
 
@@ -122,6 +123,19 @@ describe("relativeLuminance", () => {
 });
 
 describe("contrastRatio", () => {
+    it("gives a chromatic surface at maximum lightness the same contrast as white", () => {
+        const text = parseOklch("oklch(0.55 0 0)");
+        const surface = parseOklch("oklch(1 0.2 250)");
+        const white = parseOklch(WHITE);
+        const backdrop: Rgb = [0, 0, 0];
+        const expected = contrastRatio(text, white);
+        expect(expected).toBeCloseTo(4.8527, 4);
+        expect.soft(contrastRatio(text, surface)).toBe(expected);
+        expect(compositedContrast(text, surface, backdrop)).toBe(
+            compositedContrast(text, white, backdrop),
+        );
+    });
+
     it("refuses to silently discard alpha in opaque-pair gates", () => {
         expect(() => contrastRatio("oklch(1 0 0 / 0.5)", BLACK)).toThrow("requires opaque");
         expect(() => contrastRatio(WHITE, "oklch(0 0 0 / 0.5)")).toThrow("requires opaque");

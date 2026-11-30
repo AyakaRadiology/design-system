@@ -12,8 +12,8 @@
  * public surface, so a token stays the single source of the value even where
  * the value has to leave CSS.
  *
- * Everything here is pure and dependency-free: four matrix multiplications and
- * a transfer function. It is the same code `src/lint/voices.test.ts` holds
+ * Everything here is pure and dependency-free. It is the same code
+ * `src/lint/voices.test.ts` holds
  * every voice to, so a consumer's assertion about a colour and this package's
  * own gate cannot disagree about what that colour is.
  */

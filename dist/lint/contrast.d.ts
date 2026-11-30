@@ -8,11 +8,7 @@ export interface Oklch {
 }
 /** Gamma-encoded sRGB, each channel in 0..1. */
 export type Rgb = [number, number, number];
-/**
- * oklch → sRGB, via OKLab → LMS → linear sRGB → gamma encoding.
- * Out-of-gamut results are clamped per channel, matching how a browser
- * rasterises an unrepresentable oklch colour closely enough for contrast work.
- */
+/** Convert OKLCH to sRGB using CSS Color 4 binary search with Local MINDE. */
 export declare function oklchToSrgb(l: number, c: number, h: number): Rgb;
 /** WCAG 2.x relative luminance of a gamma-encoded sRGB colour. */
 export declare function relativeLuminance([r, g, b]: Rgb): number;

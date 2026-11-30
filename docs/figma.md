@@ -82,9 +82,9 @@ scopes reflect their use. `x-glass-blur` is a length; consumers of the plan can
 bind its value to the background-blur effect radius.
 
 RGBA is rounded to eight decimal places to remove differences between Bun's
-JavaScriptCore and Node's V8 math. Out-of-sRGB-gamut OKLCH uses the package's
-existing clamped conversion. Original OKLCH, units, and non-variable CSS remain
-in the plan: RGB cannot reconstruct the exact authored OKLCH after clipping.
+JavaScriptCore and Node's V8 math. The package gamut maps OKLCH to sRGB using
+CSS Color 4's Local MINDE algorithm. The plan preserves the original OKLCH,
+units, and non-variable CSS for an exact roundtrip.
 `variablesToTokens()` verifies the complete projection before restoring this
 source representation. **It rejects an edited plan rather than returning old
 source values.** It is a lossless *unchanged-plan* roundtrip, not an automatic
