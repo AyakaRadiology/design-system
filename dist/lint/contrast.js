@@ -6,8 +6,7 @@
  *
  * The tokens are authored in oklch, but WCAG contrast is defined over sRGB, so
  * the gate needs a conversion. Browsers do it natively; a test in Node does
- * not, hence this hand-rolled OKLab pipeline — four matrix multiplications is
- * not a dependency.
+ * not, so the gate implements the OKLab conversion and gamut mapping here.
  */
 import schema from "../../tokens/schema.json" with { type: "json" };
 const DEG_TO_RAD = Math.PI / 180;
@@ -28,9 +27,8 @@ const CONTRAST_FLARE = 0.05;
  * separation floors are quoted on. */
 const DELTA_E_SCALE = 100;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
-/** Linear-light channel → gamma-encoded sRGB, clamped into gamut. */
-function encodeGamma(channel) {
-    const x = clamp01(channel);
+/** In-gamut linear-light channel → gamma-encoded sRGB. */
+function encodeGamma(x) {
     return x <= GAMMA_LINEAR_CUTOFF
         ? x * GAMMA_SLOPE
         : (1 + GAMMA_OFFSET) * x ** (1 / GAMMA_EXP) - GAMMA_OFFSET;
@@ -41,14 +39,7 @@ function decodeGamma(channel) {
         ? channel / GAMMA_SLOPE
         : ((channel + GAMMA_OFFSET) / (1 + GAMMA_OFFSET)) ** GAMMA_EXP;
 }
-/**
- * oklch → sRGB, via OKLab → LMS → linear sRGB → gamma encoding.
- * Out-of-gamut results are clamped per channel, matching how a browser
- * rasterises an unrepresentable oklch colour closely enough for contrast work.
- */
-export function oklchToSrgb(l, c, h) {
-    const a = c * Math.cos(h * DEG_TO_RAD);
-    const b = c * Math.sin(h * DEG_TO_RAD);
+function oklabToLinearSrgb(l, a, b) {
     const lCbrt = l + 0.3963377774 * a + 0.2158037573 * b;
     const mCbrt = l - 0.1055613458 * a - 0.0638541728 * b;
     const sCbrt = l - 0.0894841775 * a - 1.291485548 * b;
@@ -56,10 +47,58 @@ export function oklchToSrgb(l, c, h) {
     const mLms = mCbrt ** 3;
     const sLms = sCbrt ** 3;
     return [
-        encodeGamma(4.0767416621 * lLms - 3.3077115913 * mLms + 0.2309699292 * sLms),
-        encodeGamma(-1.2684380046 * lLms + 2.6097574011 * mLms - 0.3413193965 * sLms),
-        encodeGamma(-0.0041960863 * lLms - 0.7034186147 * mLms + 1.707614701 * sLms),
+        4.0767416621 * lLms - 3.3077115913 * mLms + 0.2309699292 * sLms,
+        -1.2684380046 * lLms + 2.6097574011 * mLms - 0.3413193965 * sLms,
+        -0.0041960863 * lLms - 0.7034186147 * mLms + 1.707614701 * sLms,
     ];
+}
+function linearSrgbToOklab([r, g, b]) {
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+        0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+}
+/** Convert OKLCH to sRGB using CSS Color 4 binary search with Local MINDE. */
+export function oklchToSrgb(l, c, h) {
+    if (l >= 1)
+        return [1, 1, 1];
+    if (l <= 0)
+        return [0, 0, 0];
+    // https://www.w3.org/TR/css-color-4/#binsearch
+    const jnd = 0.02; // Just noticeable difference in unscaled OKLab units.
+    const epsilon = 0.0001;
+    const cos = Math.cos(h * DEG_TO_RAD);
+    const sin = Math.sin(h * DEG_TO_RAD);
+    let min = 0;
+    let max = c;
+    let chroma = c;
+    let clipped;
+    do {
+        const a = chroma * cos;
+        const b = chroma * sin;
+        const rgb = oklabToLinearSrgb(l, a, b);
+        clipped = [clamp01(rgb[0]), clamp01(rgb[1]), clamp01(rgb[2])];
+        let difference = 0;
+        // Clipping linear sRGB gives the same endpoints as clipping after encoding.
+        if (rgb.some((channel, i) => channel !== clipped[i])) {
+            const [cl, ca, cb] = linearSrgbToOklab(clipped);
+            difference = Math.hypot(l - cl, a - ca, b - cb);
+        }
+        if (difference < jnd) {
+            if (chroma === c || jnd - difference < epsilon)
+                break;
+            min = chroma;
+        }
+        else {
+            max = chroma;
+        }
+        chroma = min + (max - min) / 2;
+    } while (Number.isFinite(max) && max - min > epsilon);
+    return [encodeGamma(clipped[0]), encodeGamma(clipped[1]), encodeGamma(clipped[2])];
 }
 /** WCAG 2.x relative luminance of a gamma-encoded sRGB colour. */
 export function relativeLuminance([r, g, b]) {
