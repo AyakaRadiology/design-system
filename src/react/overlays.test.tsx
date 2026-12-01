@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { chromium } from "playwright";
+import { build } from "vite";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "./Button.js";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "./Dialog.js";
@@ -64,6 +69,72 @@ describe("Dialog", () => {
         expect(screen.getByText("This clears the current pairing.")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     });
+
+    it("scrolls plain help content within a 300 × 450 viewport", async () => {
+        const bundle = await build({
+            configFile: false,
+            logLevel: "error",
+            plugins: [tailwindcss()],
+            build: {
+                write: false,
+                cssCodeSplit: false,
+                rolldownOptions: {
+                    input: resolve(
+                        dirname(fileURLToPath(import.meta.url)),
+                        "__fixtures__/dialog-help.tsx",
+                    ),
+                    output: { format: "iife" },
+                },
+            },
+        });
+        const built = Array.isArray(bundle) ? bundle[0] : bundle;
+        if (!built || !("output" in built)) {
+            throw new Error("Expected one dialog fixture bundle");
+        }
+        const script = built.output.find((file) => file.type === "chunk");
+        const css = built.output.find(
+            (file) => file.type === "asset" && file.fileName.endsWith(".css"),
+        );
+        if (!script || css?.type !== "asset" || typeof css.source !== "string") {
+            throw new Error("Dialog fixture must include JavaScript and CSS");
+        }
+
+        const browser = await chromium.launch();
+        try {
+            const page = await browser.newPage({ viewport: { width: 300, height: 450 } });
+            await page.setContent('<!doctype html><div id="root"></div>');
+            await page.addStyleTag({ content: css.source });
+            await page.addScriptTag({ content: script.code });
+            await page.getByRole("button", { name: "Open help" }).click();
+
+            const dialog = page.getByRole("dialog", { name: "How to label" });
+            const shortcut = dialog.getByText("Press Enter to save the label.");
+            const wrapper = shortcut.locator("..");
+            const close = dialog.getByRole("button", { name: "Close help" });
+            const footerBefore = await close.boundingBox();
+            const distanceBelowBody = () =>
+                shortcut.evaluate((line) => {
+                    const body = line.parentElement;
+                    if (!body) throw new Error("Shortcut must belong to the dialog body");
+                    return (
+                        line.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom
+                    );
+                });
+
+            expect(footerBefore).not.toBeNull();
+            expect(await distanceBelowBody()).toBeGreaterThan(0);
+            expect(await wrapper.evaluate((body) => getComputedStyle(body).overflowY)).toMatch(
+                /^(auto|scroll)$/,
+            );
+            await wrapper.hover();
+            await page.mouse.wheel(0, 1000);
+            await expect.poll(distanceBelowBody).toBeLessThanOrEqual(1);
+            expect(await wrapper.evaluate((body) => body.scrollTop)).toBeGreaterThan(0);
+            expect(await close.boundingBox()).toEqual(footerBefore);
+        } finally {
+            await browser.close();
+        }
+    }, 20_000);
 
     it("closes on Escape", async () => {
         render(<Example />);

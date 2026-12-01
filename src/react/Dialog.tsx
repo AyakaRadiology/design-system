@@ -60,7 +60,9 @@ export function DialogContent({
                         {description}
                     </DialogPrimitive.Description>
                 )}
-                <div className="mt-4 flex min-h-0 flex-col">{children}</div>
+                <div className="mt-4 flex min-h-0 flex-col overflow-y-auto overscroll-contain">
+                    {children}
+                </div>
                 {actions !== undefined && (
                     <div className="mt-4 flex shrink-0 justify-end gap-2">{actions}</div>
                 )}
