@@ -37,7 +37,28 @@ function slotChars(slot: HTMLElement | null | undefined) {
     return slot?.style.getPropertyValue("--ds-numeric-chars");
 }
 
-describe("DialogBody", () => {
+describe("DialogContent", () => {
+    it("keeps a fixed-width dialog within the viewport gutters", () => {
+        render(
+            <Dialog open>
+                <DialogContent
+                    title="Mismatched pair"
+                    className="w-80"
+                    actions={<Button>Repair</Button>}
+                >
+                    <DialogBody>Camera state</DialogBody>
+                </DialogContent>
+            </Dialog>,
+        );
+        const dialog = screen.getByRole("dialog", { name: "Mismatched pair" });
+        expect(dialog).toHaveClass("ds-dialog-content", "w-80");
+        expect(declarations(".ds-dialog-content")["max-width"]).toBe(
+            "calc(100vw - var(--spacing) * 8)",
+        );
+        expect(dialog).not.toHaveClass("max-w-lg");
+        expect(dialog).not.toHaveClass("w-lg");
+    });
+
     it("shrinks only the body within the small viewport, preserving header and footer", () => {
         render(
             <Dialog open>

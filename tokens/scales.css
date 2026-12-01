@@ -84,11 +84,12 @@
 }
 
 @layer components {
-    /* One spacing-4 gutter above and below. Flex shrink allocates the rest
+    /* One spacing-4 gutter on each side. Flex shrink allocates the rest
      * after the actual header/footer heights, without guessed header math. */
     .ds-dialog-content {
         --dialog-surface: var(--bg-elevated);
 
+        max-width: calc(100vw - var(--spacing) * 8);
         max-height: calc(100svh - var(--spacing) * 8);
     }
 
