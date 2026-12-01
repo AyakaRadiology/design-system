@@ -32,3 +32,22 @@ describe("custom property value whitespace", () => {
         expect(validateScales(css, schema)).toEqual([]);
     });
 });
+
+describe("custom property declaration separators", () => {
+    it.each([" \u00a0", " /* first */ \u00a0 /* second */"])(
+        "ignores declarations with an invalid separator %j",
+        (separator) => {
+            const css = `:root{--z-modal${separator}: 100;}`;
+            expect(validateScales(css, schema)).toEqual([
+                { code: "missing", token: "z-modal", where: ":root" },
+            ]);
+        },
+    );
+
+    it.each([" ", " \t\n\r\f/* comment:\n\u00a0 */ "])(
+        "accepts declarations with a valid separator %j",
+        (separator) => {
+            expect(validateScales(`:root{--z-modal${separator}: 100;}`, schema)).toEqual([]);
+        },
+    );
+});
