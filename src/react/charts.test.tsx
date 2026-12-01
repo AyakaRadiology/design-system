@@ -95,6 +95,20 @@ describe("MiniBars", () => {
         expect(heights(container)).toEqual(["0%", "0%", "100%"]);
     });
 
+    const sparseValues = [2];
+    sparseValues[2] = 7;
+    it.each([
+        { sample: "a missing entry", values: sparseValues },
+        { sample: "NaN", values: [2, Number.NaN, 7] },
+    ])("preserves slot and label order with $sample", ({ values }) => {
+        const labels = ["10:00: 2", "11:00: no samples", "12:00: 7"];
+        const { container, getAllByRole } = render(<MiniBars values={values} labels={labels} />);
+        const barHeights = heights(container);
+        expect(barHeights).toHaveLength(3);
+        expect(barHeights[1]).toBe("0%");
+        expect(getAllByRole("img").map((bar) => bar.getAttribute("aria-label"))).toEqual(labels);
+    });
+
     it("fills from a chart colour by default and from a status when asked", () => {
         const slot = render(<MiniBars values={[1]} />);
         expect(slot.container.querySelector(".bg-chart-1")).not.toBeNull();

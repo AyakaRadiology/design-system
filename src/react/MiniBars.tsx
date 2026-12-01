@@ -24,7 +24,7 @@ const FILL: Record<ChartSlot | Status, string> = {
 const MIN_VISIBLE_PERCENT = 4;
 
 export interface MiniBarsProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
-    /** Oldest first, newest on the right. Negative and non-finite values count as 0. */
+    /** Oldest first, newest on the right. Missing, negative and non-finite values count as 0. */
     values: readonly number[];
     /** The value a full-height bar stands for. Absent or non-finite: use the largest finite value. */
     max?: number;
@@ -77,9 +77,9 @@ export function MiniBars({
               );
     const named = labels !== undefined;
     // A window of samples has no ids; the position in it is the identity.
-    const bars = values.map((value, position) => ({
+    const bars = Array.from({ length: values.length }, (_, position) => ({
         id: position,
-        percent: height(value, ceiling),
+        percent: height(values[position] ?? 0, ceiling),
         label: labels?.[position],
     }));
     return (
