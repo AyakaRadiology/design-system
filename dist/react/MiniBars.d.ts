@@ -2,7 +2,7 @@ import type { HTMLAttributes } from "react";
 import type { ChartSlot } from "./chart.js";
 import type { Status } from "./StatusPill.js";
 export interface MiniBarsProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
-    /** Oldest first, newest on the right. Negative and non-finite values count as 0. */
+    /** Oldest first, newest on the right. Missing, negative and non-finite values count as 0. */
     values: readonly number[];
     /** The value a full-height bar stands for. Absent or non-finite: use the largest finite value. */
     max?: number;

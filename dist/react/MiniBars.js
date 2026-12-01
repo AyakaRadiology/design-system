@@ -37,9 +37,9 @@ export function MiniBars({ values, max, series = "chart-1", labels, className, .
         : values.reduce((largest, value) => (Number.isFinite(value) ? Math.max(largest, value) : largest), 0);
     const named = labels !== undefined;
     // A window of samples has no ids; the position in it is the identity.
-    const bars = values.map((value, position) => ({
+    const bars = Array.from({ length: values.length }, (_, position) => ({
         id: position,
-        percent: height(value, ceiling),
+        percent: height(values[position] ?? 0, ceiling),
         label: labels?.[position],
     }));
     return (_jsx("div", { "data-ds-chart": "mini-bars", role: named ? "group" : undefined, "aria-hidden": named ? undefined : true, className: cn("flex h-6 min-w-0 items-end overflow-hidden", className), ...props, children: bars.map((bar) => (_jsx(Bar, { percent: bar.percent, fill: FILL[series], label: bar.label }, bar.id))) }));
