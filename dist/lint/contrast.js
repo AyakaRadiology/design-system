@@ -104,7 +104,9 @@ export function oklchToSrgb(l, c, h) {
 export function relativeLuminance([r, g, b]) {
     return LUMA_R * decodeGamma(r) + LUMA_G * decodeGamma(g) + LUMA_B * decodeGamma(b);
 }
-const OKLCH_VALUE = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([+-]?[\d.]+)\s*(?:\/\s*([+-]?[\d.]+)(%?)\s*)?\)$/i;
+// CSS whitespace excludes non-breaking spaces and other JavaScript whitespace.
+const OKLCH_VALUE = /^oklch\([ \t\n\r\f]*([\d.]+)[ \t\n\r\f]+([\d.]+)[ \t\n\r\f]+([+-]?[\d.]+)[ \t\n\r\f]*(?:\/[ \t\n\r\f]*([+-]?[\d.]+)(%?)[ \t\n\r\f]*)?\)$/i;
+const trimCssWhitespace = (value) => value.replace(/^[ \t\n\r\f]+|[ \t\n\r\f]+$/g, "");
 /**
  * Parse an `oklch(l c h)` or `oklch(l c h / a)` value.
  *
@@ -114,7 +116,7 @@ const OKLCH_VALUE = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([+-]?[\d.]+)\s*(?:\/\s*([
  * approximated into it.
  */
 export function parseOklch(value) {
-    const match = OKLCH_VALUE.exec(value.trim());
+    const match = OKLCH_VALUE.exec(trimCssWhitespace(value));
     if (!match)
         throw new Error(`"${value}" is not an oklch(l c h) colour`);
     const [, l, c, h, alpha, percent] = match;
@@ -157,7 +159,7 @@ export function deltaE(a, b) {
 /* Digits are part of a token name — the categorical chart slots are
  * `--chart-1`..`--chart-5`. */
 // Capture the whole declaration value so parseOklch rejects trailing garbage.
-const TOKEN_PATTERN = /(?:^|[;{}])\s*--([a-z0-9-]+)\s*:\s*([^;{}]*)/g;
+const TOKEN_PATTERN = /(?:^|[;{}])[ \t\n\r\f]*--([a-z0-9-]+)[ \t\n\r\f]*:[ \t\n\r\f]*([^;{}]*)/g;
 const COLOUR_TOKENS = new Set(Object.entries(schema.tokens)
     .filter(([, spec]) => spec.type === "color")
     .map(([name]) => name));
@@ -178,10 +180,10 @@ function readTokens(css, includeAlpha, mode) {
             continue;
         if (!/^oklch\(/i.test(value)) {
             if (mode !== undefined && COLOUR_TOKENS.has(name))
-                throw new Error(`${mode} --${name} must be an OKLCH colour, got "${value.trim()}"`);
+                throw new Error(`${mode} --${name} must be an OKLCH colour, got "${trimCssWhitespace(value)}"`);
             continue;
         }
-        const parsed = parseOklch(value.replace(/\s*!\s*important\s*$/i, ""));
+        const parsed = parseOklch(value.replace(/[ \t\n\r\f]*![ \t\n\r\f]*important[ \t\n\r\f]*$/i, ""));
         if (includeAlpha || parsed.alpha === 1)
             tokens.set(name, parsed);
     }

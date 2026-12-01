@@ -73,7 +73,8 @@ const TAILWIND_NAMESPACES = ["color-", "z-index-", "text-", "font-", "container-
  * grammar to check either.
  */
 const TYPE_PATTERNS = {
-    color: /^(oklch\(|oklab\(|rgba?\(|hsla?\(|color-mix\(|color\(|var\(|#)/i,
+    // An OKLCH channel separator must be CSS whitespace, even in this shallow check.
+    color: /^(oklch\((?!.*[^\S \t\n\r\f])|oklab\(|rgba?\(|hsla?\(|color-mix\(|color\(|var\(|#)/is,
     font: /\S/,
     length: /^(-?[\d.]+(rem|em|px|ch|vh|vw|%)$|0$|calc\(|var\()/,
     integer: /^-?\d+$/,
