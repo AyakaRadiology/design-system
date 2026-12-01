@@ -72,6 +72,9 @@ export function* walkCustomProperties(root: postcss.Root): Generator<CustomPrope
     const declarations: CustomPropertyDeclaration[] = [];
     root.walkDecls((decl) => {
         if (!decl.prop.startsWith("--")) return;
+        // PostCSS can put stray characters between the parsed property name and colon.
+        const separator = (decl.raws.between ?? ":").replace(/\/\*.*?\*\//gs, "");
+        if (!/^[ \t\n\r\f]*:[ \t\n\r\f]*$/.test(separator)) return;
         declarations.push({
             name: decl.prop.slice(2),
             selector: containerOf(decl),
