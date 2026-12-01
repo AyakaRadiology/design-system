@@ -62,6 +62,20 @@ describe("validateVoice", () => {
         expect(validateVoice(read("voices/base.css"), schema)).toEqual([]);
     });
 
+    it.each([
+        "oklch(0.31\u00a00.007 265)",
+        "\u00a0oklch(0.31 0.007 265)",
+        "oklch(0.31 0.007 265)\u00a0",
+    ])("reports non-breaking whitespace in the dark --bg-elevated value %j", (value) => {
+        const css = read("voices/base.css").replace(
+            "--bg-elevated: oklch(0.31 0.007 265);",
+            `--bg-elevated: ${value};`,
+        );
+        expect(validateVoice(css, schema)).toEqual([
+            { code: "type", token: "bg-elevated", where: ".dark" },
+        ]);
+    });
+
     it("passes the biomonitor voice", () => {
         expect(validateVoice(read("voices/biomonitor.css"), schema)).toEqual([]);
     });

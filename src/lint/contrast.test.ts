@@ -34,6 +34,23 @@ describe.each([
 });
 
 describe("parseOklch", () => {
+    it.each([
+        "oklch(0.31\u00a00.007 265)",
+        "\u00a0oklch(0.31 0.007 265)",
+        "oklch(0.31 0.007 265)\u00a0",
+    ])("rejects a non-breaking space in or around %j", (value) => {
+        expect(() => parseOklch(value)).toThrow(/not an oklch/);
+    });
+
+    it("accepts CSS whitespace in and around OKLCH", () => {
+        expect(parseOklch("\t oklch(\f0.31\t0.007\n265\r/\f50%\n)\r")).toEqual({
+            l: 0.31,
+            c: 0.007,
+            h: 265,
+            alpha: 0.5,
+        });
+    });
+
     it("reads lightness, chroma and hue", () => {
         expect(parseOklch("oklch(0.42 0.15 195)")).toEqual({ l: 0.42, c: 0.15, h: 195, alpha: 1 });
     });
@@ -173,6 +190,23 @@ describe("deltaE", () => {
 });
 
 describe("parseTokens", () => {
+    it.each([
+        ":root { \u00a0--text: oklch(0.94 0.008 100); }",
+        ":root { --text\u00a0: oklch(0.94 0.008 100); }",
+        ":root { --text: \u00a0oklch(0.94 0.008 100); }",
+    ])("does not read %j as an OKLCH declaration", (css) => {
+        expect(parseTokens(css).has("text")).toBe(false);
+    });
+
+    it.each(["\u00a0!important", " !\u00a0important", " !important\u00a0"])(
+        "rejects a non-breaking space around the priority annotation %j",
+        (suffix) => {
+            expect(() => parseTokens(`:root { --text: oklch(0.94 0.008 100)${suffix}; }`)).toThrow(
+                /not an oklch/,
+            );
+        },
+    );
+
     it.each([" broken", " oklch(0 0 0)", " !important broken", " !important !important"])(
         "rejects trailing syntax %s after an oklch colour",
         (suffix) => {
