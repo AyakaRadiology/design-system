@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
@@ -86,6 +86,39 @@ it.each(["vertical", "horizontal"] as const)(
         await user.keyboard(orientation === "vertical" ? "{ArrowUp}" : "{ArrowLeft}");
         expect(screen.getByRole("radio", { name: "a" })).toHaveFocus();
         expect(screen.getByRole("radio", { name: "a" })).toBeChecked();
+    },
+);
+
+it.each(["altKey", "ctrlKey", "metaKey", "shiftKey"] as const)(
+    "leaves ArrowLeft with %s available to the browser and ancestors",
+    (modifier) => {
+        const change = vi.fn();
+        render(
+            <RadioGroup
+                orientation="horizontal"
+                defaultValue="b"
+                onValueChange={change}
+                options={["a", "b"].map((value) => ({ value, label: value }))}
+            />,
+        );
+        const first = screen.getByRole("radio", { name: "a" });
+        const second = screen.getByRole("radio", { name: "b" });
+        act(() => second.focus());
+        expect(second).toHaveFocus();
+
+        const modifiedArrow = createEvent.keyDown(second, { key: "ArrowLeft", [modifier]: true });
+        const stopPropagation = vi.spyOn(modifiedArrow, "stopPropagation");
+        expect.soft(fireEvent(second, modifiedArrow)).toBe(true);
+        expect.soft(stopPropagation).not.toHaveBeenCalled();
+        expect.soft(second).toHaveFocus();
+        expect.soft(second).toBeChecked();
+        expect.soft(change).not.toHaveBeenCalled();
+        fireEvent.keyUp(second, { key: "ArrowLeft", [modifier]: true });
+
+        fireEvent.keyDown(second, { key: "ArrowLeft" });
+        expect(first).toHaveFocus();
+        expect(first).toBeChecked();
+        expect(change.mock.calls).toEqual([["a"]]);
     },
 );
 
