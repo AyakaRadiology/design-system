@@ -9,6 +9,24 @@ it("requires a single React element in the public type", () => {
     expectTypeOf<TooltipProps["children"]>().toEqualTypeOf<ReactElement>();
 });
 
+it("describes a Fragment's button on the first Tab", async () => {
+    const trigger = (
+        <>
+            <button type="button">Reset pairing</button>
+        </>
+    );
+    render(
+        <TooltipProvider>
+            <Tooltip content="Resets the pairing">{trigger}</Tooltip>
+        </TooltipProvider>,
+    );
+
+    const button = screen.getByRole("button", { name: "Reset pairing" });
+    await userEvent.tab();
+    expect(button).toHaveAccessibleDescription("Resets the pairing");
+    expect(button).toHaveFocus();
+});
+
 const cases: { name: string; nodes: ReactNode[]; text: string }[] = [
     { name: "text", nodes: ["Label"], text: "Label" },
     {
@@ -22,13 +40,14 @@ const cases: { name: string; nodes: ReactNode[]; text: string }[] = [
         text: "ab",
     },
     {
-        name: "a Fragment",
+        name: "a Fragment with multiple children",
         nodes: [
             <>
-                <button type="button">a</button>
+                <span>a</span>
+                <span>b</span>
             </>,
         ],
-        text: "a",
+        text: "ab",
     },
 ];
 
