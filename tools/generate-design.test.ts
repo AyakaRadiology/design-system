@@ -43,6 +43,28 @@ describe("generated design context", () => {
         expect(generated).not.toContain("text-secondary--line-height");
     });
 
+    it.each([
+        ["Carbon steps only — `0.5,", "Carbon steps only —\n  `0.5,"],
+        ["- Radii: `rounded-md`", "- Radii:\n  `rounded-md`"],
+    ])("keeps the projection identical when wrapping %s", (before, after) => {
+        const unwrapped = generateDesign(fixture);
+        replace("docs/ui-rules.md", before, after);
+        expect(generateDesign(fixture)).toBe(unwrapped);
+    });
+
+    it.each(["  - Another bullet", "\n  A separate paragraph"])(
+        "stops reading the radius rule before %j",
+        (boundary) => {
+            const unwrapped = generateDesign(fixture);
+            replace(
+                "docs/ui-rules.md",
+                "\n- Shadows:",
+                `\n${boundary} with \`rounded-sm\`.\n- Shadows:`,
+            );
+            expect(generateDesign(fixture)).toBe(unwrapped);
+        },
+    );
+
     it("tracks palette, font, glass, scale and schema-purpose changes", () => {
         replace(
             "voices/biomonitor.css",

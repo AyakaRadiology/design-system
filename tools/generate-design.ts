@@ -10,6 +10,24 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const VOICE = "biomonitor";
 const require = createRequire(import.meta.url);
 
+function readRule(lines: string[], prefix: string): string | undefined {
+    const start = lines.findIndex((line) => line.startsWith(prefix));
+    if (start === -1) return undefined;
+
+    const parts: string[] = [];
+    for (const line of lines.slice(start)) {
+        const text = line.trim();
+        if (
+            parts.length &&
+            (line === line.trimStart() || !text || /^(?:[-+*]|\d+[.)])(?:\s|$)/u.test(text))
+        ) {
+            break;
+        }
+        parts.push(text);
+    }
+    return parts.join(" ");
+}
+
 export function generateDesign(root = ROOT): string {
     const read = (path: string) => readFileSync(resolve(root, path), "utf8");
     const schema = parseSchema(JSON.parse(read("tokens/schema.json")));
@@ -37,9 +55,9 @@ export function generateDesign(root = ROOT): string {
         if (values?.length !== 1 || !value) throw new Error(`Expected one Tailwind --${name}`);
         return value.value;
     };
-    const rules = read("docs/ui-rules.md");
-    const spacingRule = rules.match(/^- Spacing .*$/mu)?.[0];
-    const radiusRule = rules.match(/^- Radii: .*$/mu)?.[0];
+    const rules = read("docs/ui-rules.md").split(/\r?\n/u);
+    const spacingRule = readRule(rules, "- Spacing ");
+    const radiusRule = readRule(rules, "- Radii:");
     const steps = spacingRule?.match(/Carbon steps only — `([\d., ]+)`/u)?.[1];
     if (!spacingRule || !radiusRule || !steps)
         throw new Error("Cannot read house spacing/radius rules");
