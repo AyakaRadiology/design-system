@@ -26,14 +26,19 @@ export interface TooltipProps {
  * because it is important.
  */
 export function Tooltip({ content, children, side = "top", className }: TooltipProps) {
+    // Fragments cannot receive trigger props. Pass them to the sole child instead.
+    let trigger: ReactNode = children;
+    while (isValidElement<{ children?: ReactNode }>(trigger) && trigger.type === Fragment) {
+        trigger = trigger.props.children;
+    }
     // JavaScript callers can still supply nodes that cannot receive Radix's
     // trigger props/ref. Give those nodes a concrete, keyboard-focusable host.
-    const canSlot = isValidElement(children) && children.type !== Fragment;
+    const canSlot = isValidElement(trigger);
 
     return (
         <TooltipPrimitive.Root>
             <TooltipPrimitive.Trigger asChild tabIndex={canSlot ? undefined : 0}>
-                {canSlot ? children : <span>{children}</span>}
+                {canSlot ? trigger : <span>{children}</span>}
             </TooltipPrimitive.Trigger>
             <TooltipPrimitive.Portal>
                 <TooltipPrimitive.Content
