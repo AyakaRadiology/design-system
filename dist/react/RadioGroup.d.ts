@@ -30,7 +30,7 @@ export interface RadioGroupProps {
  * root-container event first; depending on timing, focus can move before Radix
  * records that an arrow is held. Committing with the target item's click keeps
  * controlled and uncontrolled state, callbacks and the hidden form input on
- * Radix's normal path. Stop every arrow keydown, including off-axis arrows,
- * so Radix cannot treat a later focus change as arrow navigation.
+ * Radix's normal path. Stop unmodified arrow keydowns, including off-axis
+ * arrows, so Radix cannot treat a later focus change as arrow navigation.
  */
 export declare function RadioGroup({ options, value, defaultValue, onValueChange, id, name, disabled, required, orientation, dir, loop, className, ...aria }: RadioGroupProps): import("react").JSX.Element;

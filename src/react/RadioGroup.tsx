@@ -87,8 +87,8 @@ function RadioButton({ onFocus, onClick, ...props }: ComponentPropsWithRef<"butt
  * root-container event first; depending on timing, focus can move before Radix
  * records that an arrow is held. Committing with the target item's click keeps
  * controlled and uncontrolled state, callbacks and the hidden form input on
- * Radix's normal path. Stop every arrow keydown, including off-axis arrows,
- * so Radix cannot treat a later focus change as arrow navigation.
+ * Radix's normal path. Stop unmodified arrow keydowns, including off-axis
+ * arrows, so Radix cannot treat a later focus change as arrow navigation.
  */
 export function RadioGroup({
     options,
@@ -120,23 +120,18 @@ export function RadioGroup({
             return;
         }
 
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
         const group = event.currentTarget.closest(RADIOGROUP_SELECTOR);
         if (!group) throw new Error("RadioGroup item is missing its radiogroup root");
         const focusFirst = event.key === "Home" || event.key === "PageUp";
         const focusLast = event.key === "End" || event.key === "PageDown";
-        if (
-            (focusFirst || focusLast) &&
-            (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
-        ) {
-            return;
-        }
 
         // Radix resolves its root's dir from both the prop and DirectionProvider.
         const direction = navigationDirection(event.key, group.getAttribute("dir"), orientation);
         const focusKey = focusFirst || focusLast;
         if (!focusKey) {
             if (direction === undefined) return;
-            // Stop every arrow, including off-axis ones, so Radix cannot treat a later focus change as arrow navigation.
             event.stopPropagation();
             if (direction === 0) return;
         }
