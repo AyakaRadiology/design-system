@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react";
+import { type HTMLAttributes } from "react";
 import type { ChartSlot } from "./chart.js";
 import type { Status } from "./StatusPill.js";
 export interface MiniBarsProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -8,7 +8,7 @@ export interface MiniBarsProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
     max?: number;
     /** Fill: a chart colour for a series, or a status colour for a state. */
     series?: ChartSlot | Status;
-    /** One accessible name per bar, e.g. "14:00: 12 ms". Without them the strip is decorative. */
+    /** One accessible name per sample. A bucket uses the first peak's label. */
     labels?: readonly string[];
 }
 /** A fixed-height strip of bars for the last N samples, with no axes. */
