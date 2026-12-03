@@ -313,6 +313,10 @@ describe("L4 — dark twin", () => {
         ["dark:md:hover:border-x-red-500", ["L4"]],
         ["dark:focus-visible:ring-white", ["L4"]],
         ["hover:dark:bg-x", ["L4"]],
+        ["md:dark:bg-x", ["L4"]],
+        ["block dark:bg-x", ["L4"]],
+        ["not-dark:bg-transparent", []],
+        ["md:not-dark:bg-transparent", []],
         ["dark:flex", []],
         ["dark:hover:flex", []],
     ])("checks chained variants in %s", (classes, expected) => {
