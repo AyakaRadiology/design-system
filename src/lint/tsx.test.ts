@@ -35,6 +35,32 @@ describe("parseTsx", () => {
     });
 });
 
+describe("walk", () => {
+    it("reports colours in source order after a deeply concatenated JSX attribute", () => {
+        const file = "a.tsx";
+        const chunks = Array<string>(5000).fill(JSON.stringify("A".repeat(76)));
+        const source = parseTsx(
+            file,
+            [
+                `const image = <img src={"data:image/png;base64," + ${chunks.join(" + ")}} />;`,
+                'const style = { color: "#ff0000", backgroundColor: "#00ff00" };',
+            ].join("\n"),
+        );
+        expect(L1.checkTsx?.(file, source, context)).toEqual([
+            expect.objectContaining({
+                rule: "L1",
+                line: 2,
+                message: expect.stringContaining("#ff0000"),
+            }),
+            expect.objectContaining({
+                rule: "L1",
+                line: 2,
+                message: expect.stringContaining("#00ff00"),
+            }),
+        ]);
+    });
+});
+
 describe("template literal locations", () => {
     it.each(["\n", "\r\n"])("reports source positions with line ending %j", (newline) => {
         const text = [
