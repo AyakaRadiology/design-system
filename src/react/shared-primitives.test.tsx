@@ -75,6 +75,37 @@ describe("DialogBody", () => {
             "pointer-events": "none",
         });
     });
+
+    it("scrolls plain children that outgrow the viewport cap (#300)", () => {
+        render(
+            <Dialog open>
+                <DialogContent title="How to label" actions={<Button>Close</Button>}>
+                    <p>Final shortcut</p>
+                </DialogContent>
+            </Dialog>,
+        );
+        const wrapper = screen.getByText("Final shortcut").parentElement;
+        expect(wrapper).toHaveClass("min-h-0", "overflow-y-auto", "overscroll-contain");
+        expect(wrapper).not.toContainElement(screen.getByRole("button"));
+    });
+
+    it("caps a fixed-width dialog to the viewport without overriding a caller's max-w (#302)", () => {
+        render(
+            <Dialog open>
+                <DialogContent title="Mismatched pair" className="w-80">
+                    <p>States</p>
+                </DialogContent>
+            </Dialog>,
+        );
+        const dialog = screen.getByRole("dialog", { name: "Mismatched pair" });
+        expect(dialog).toHaveClass("w-80");
+        // The width cap lives in @layer components, so a caller's `max-w-*`
+        // utility still wins; a `max-w-*` default here would beat the cap.
+        expect(dialog.className).not.toMatch(/(^|\s)max-w-/);
+        expect(declarations(".ds-dialog-content")["max-width"]).toBe(
+            "min(32rem, calc(100vw - var(--spacing) * 8))",
+        );
+    });
 });
 
 describe("Numeric value contract", () => {

@@ -84,11 +84,15 @@
 }
 
 @layer components {
-    /* One spacing-4 gutter above and below. Flex shrink allocates the rest
-     * after the actual header/footer heights, without guessed header math. */
+    /* One spacing-4 gutter on every side. Flex shrink allocates the height
+     * left after the actual header/footer, without guessed header math. The
+     * width cap sits here, not in a `max-w-*` class, so a caller's fixed
+     * width (`w-80`) still fits the viewport while a caller's `max-w-*`
+     * utility still wins over it. */
     .ds-dialog-content {
         --dialog-surface: var(--bg-elevated);
 
+        max-width: min(32rem, calc(100vw - var(--spacing) * 8));
         max-height: calc(100svh - var(--spacing) * 8);
     }
 
