@@ -1,9 +1,14 @@
+// @vitest-environment jsdom
+
+import { act, render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MiniBars } from "./MiniBars.js";
 import { Sparkline } from "./Sparkline.js";
 
 const HOUR_AT_60_HZ = 60 * 60 * 60;
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("large chart series", () => {
     it("scales a Sparkline to its minimum and maximum without an explicit domain", () => {
@@ -15,20 +20,41 @@ describe("large chart series", () => {
         expect(path?.match(/[ML]/g)).toHaveLength(HOUR_AT_60_HZ);
     });
 
-    it("keeps an hour of MiniBars samples within the window and scales to the largest value", () => {
-        const values = Array.from({ length: HOUR_AT_60_HZ }, (_, i) => i % 101);
+    it("preserves a spike in the newest sample when an hour of MiniBars is 200 px wide", () => {
+        const values = Array<number>(HOUR_AT_60_HZ).fill(0);
+        values[HOUR_AT_60_HZ - 1] = 10;
         const markup = renderToStaticMarkup(<MiniBars values={values} style={{ width: 200 }} />);
-        expect(markup.match(/style="height:/g)).toHaveLength(HOUR_AT_60_HZ);
-        // No browser layout in this SSR test: verify the CSS sizing contract.
-        expect(markup).not.toMatch(/min-w-px|gap-px/);
-        expect(markup.match(/class="flex h-full min-w-0 flex-1 items-end"/g)).toHaveLength(
-            HOUR_AT_60_HZ,
+        const heights = [...markup.matchAll(/style="height:(\d+)%/g)].map((match) =>
+            Number(match[1]),
         );
-        expect(markup).toContain("overflow-hidden");
-        // Spacing is subtracted from each slot's width, never added between slots.
-        expect(markup.match(/width:calc\(100% - min\(1px, 50%\)\)/g)).toHaveLength(HOUR_AT_60_HZ);
-        for (const percent of [0, 50, 100]) {
-            expect(markup).toContain(`style="height:${percent}%;`);
-        }
+        expect(heights).toHaveLength(200);
+        expect(heights.slice(0, -1)).toEqual(Array(199).fill(0));
+        expect(heights.at(-1)).toBe(100);
+    });
+
+    it("rebuckets to the measured content width and keeps the peaks' labels", () => {
+        let resize: (width: number) => void = () => {
+            throw new Error("MiniBars did not observe its width");
+        };
+        vi.stubGlobal(
+            "ResizeObserver",
+            class extends ResizeObserver {
+                constructor(callback: (entries: { contentRect: DOMRect }[]) => void) {
+                    super(() => {});
+                    resize = (width) => callback([{ contentRect: new DOMRect(0, 0, width, 24) }]);
+                }
+            },
+        );
+
+        const { getAllByRole } = render(
+            <MiniBars values={[0, 9, 1, 3, 0]} labels={["a", "b", "c", "d", "e"]} />,
+        );
+        act(() => resize(2.5));
+        expect(getAllByRole("img").map((bar) => bar.getAttribute("aria-label"))).toEqual([
+            "b",
+            "d",
+        ]);
+        act(() => resize(5));
+        expect(getAllByRole("img")).toHaveLength(5);
     });
 });
