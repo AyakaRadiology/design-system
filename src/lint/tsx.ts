@@ -40,8 +40,17 @@ export function positionAt(source: ts.SourceFile, offset: number): Position {
 
 /** Every node in the tree, in source order. */
 export function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
-    visit(node);
-    node.forEachChild((child) => walk(child, visit));
+    const stack = [node];
+    const children: ts.Node[] = [];
+    for (let current = stack.pop(); current !== undefined; current = stack.pop()) {
+        visit(current);
+        current.forEachChild((child) => {
+            children.push(child);
+        });
+        // Push right to left so the stack visits the leftmost child first.
+        for (const child of children.reverse()) stack.push(child);
+        children.length = 0;
+    }
 }
 
 // TypeScript/Babel JSX named entities (HTML4 plus apos), not the HTML5 table.
