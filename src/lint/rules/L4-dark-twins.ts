@@ -10,6 +10,7 @@ const NON_COLOR = [
     String.raw`bg-(?:auto|cover|contain|none|fixed|local|scroll|clip-\S+|origin-\S+|repeat(?:-[xy]|-round|-space)?|no-repeat|(?:top|bottom|left|right|center)(?:-(?:top|bottom|left|right))?|(?:linear|radial|conic|gradient)-\S+|blend-\S+)`,
     String.raw`text-(?:xs|sm|base|lg|[2-9]?xl)(?:/\S+)?`,
     "text-(?:left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)",
+    String.raw`text-shadow-(?:none|(?:2xs|xs|sm|md|lg)(?:/\S+)?)`,
     String.raw`border-(?:[xysetrbl]|collapse|separate|solid|dashed|dotted|double|hidden|none|spacing-\S+)`,
     String.raw`(?:border(?:-[xysetrbl])?|ring(?:-offset)?|outline(?:-offset)?|stroke|from|via|to)-(?:\d+(?:\.\d+)?(?:%|/\S+)?|\[(?:length:|number:|percentage:)?-?[\d.]+(?:px|rem|em|%|vw|vh)?\])`,
     "(?:ring|outline)-inset",
