@@ -64,7 +64,9 @@ export const L1 = {
     checkTsx(file, source, context) {
         if (isThemeFile(file, context))
             return [];
-        return findInStringLiterals(file, source, "L1", COLOR_LITERAL, MESSAGE, withoutUrls);
+        return findInStringLiterals(file, source, "L1", COLOR_LITERAL, MESSAGE, withoutUrls, {
+            acrossTemplateSpans: true,
+        });
     },
     checkCss(file, root, context) {
         if (isThemeFile(file, context))

@@ -146,21 +146,34 @@ function templateOffsets(raw: string): number[] {
 export function forEachStringLiteral(
     source: ts.SourceFile,
     visit: (text: string, start: number, offsets?: readonly number[]) => void,
+    prepareTemplate?: (text: string) => string,
 ): void {
+    const preparedChunks = new WeakMap<ts.TemplateLiteralToken, string>();
     walk(source, (node) => {
-        if (ts.isTemplateLiteralToken(node)) {
+        if (prepareTemplate && ts.isTemplateExpression(node)) {
+            const chunks = [node.head, ...node.templateSpans.map((span) => span.literal)];
+            // Represent each substitution as opaque content during preparation.
+            const prepared = prepareTemplate(chunks.map((chunk) => chunk.text).join("\uFFFC"));
+            let start = 0;
+            for (const chunk of chunks) {
+                const end = start + chunk.text.length;
+                preparedChunks.set(chunk, prepared.slice(start, end));
+                start = end + 1;
+            }
+        } else if (ts.isTemplateLiteralToken(node)) {
             const raw = node.rawText;
             const offsets =
                 raw !== undefined && raw.length !== node.text.length
                     ? templateOffsets(raw)
                     : undefined;
-            visit(node.text, node.getStart() + 1, offsets);
+            const text = preparedChunks.get(node) ?? prepareTemplate?.(node.text) ?? node.text;
+            visit(text, node.getStart() + 1, offsets);
         } else if (ts.isStringLiteral(node)) {
             if (ts.isJsxAttribute(node.parent)) {
                 const { text, offsets } = decodeJsxAttribute(node.text);
-                visit(text, node.getStart() + 1, offsets);
+                visit(prepareTemplate?.(text) ?? text, node.getStart() + 1, offsets);
             } else {
-                visit(node.text, node.getStart() + 1);
+                visit(prepareTemplate?.(node.text) ?? node.text, node.getStart() + 1);
             }
         }
     });
@@ -169,6 +182,8 @@ export function forEachStringLiteral(
 /**
  * Report every match of `pattern` in every string literal of the file.
  * `prepare` must preserve length so diagnostic offsets stay valid.
+ * `acrossTemplateSpans` applies preparation to the whole template before
+ * matching each fixed chunk at its original source location.
  */
 export function findInStringLiterals(
     file: string,
@@ -177,24 +192,29 @@ export function findInStringLiterals(
     pattern: RegExp,
     message: (match: string) => string,
     prepare: (text: string) => string = (text) => text,
+    { acrossTemplateSpans = false } = {},
 ): RuleFinding[] {
     const findings: RuleFinding[] = [];
-    forEachStringLiteral(source, (text, start, offsets) => {
-        // A fresh RegExp per string: a shared /g/ instance carries lastIndex
-        // between calls and would skip roughly half the matches.
-        for (const match of prepare(text).matchAll(
-            new RegExp(pattern.source, `${pattern.flags}g`),
-        )) {
-            const index = match.index ?? 0;
-            const offset = offsets?.[index] ?? index;
-            findings.push({
-                rule,
-                file,
-                ...positionAt(source, Math.min(start + offset, source.text.length)),
-                message: message(match[0]),
-            });
-        }
-    });
+    forEachStringLiteral(
+        source,
+        (text, start, offsets) => {
+            // A fresh RegExp per string: a shared /g/ instance carries lastIndex
+            // between calls and would skip roughly half the matches.
+            for (const match of (acrossTemplateSpans ? text : prepare(text)).matchAll(
+                new RegExp(pattern.source, `${pattern.flags}g`),
+            )) {
+                const index = match.index ?? 0;
+                const offset = offsets?.[index] ?? index;
+                findings.push({
+                    rule,
+                    file,
+                    ...positionAt(source, Math.min(start + offset, source.text.length)),
+                    message: message(match[0]),
+                });
+            }
+        },
+        acrossTemplateSpans ? prepare : undefined,
+    );
     return findings;
 }
 
