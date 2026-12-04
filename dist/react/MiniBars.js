@@ -33,7 +33,7 @@ function Bar({ percent, fill, label }) {
     return label === undefined ? (_jsx("div", { className: SLOT_CLASSES, children: bar })) : (_jsx("div", { role: "img", "aria-label": label, className: SLOT_CLASSES, children: bar }));
 }
 /** A fixed-height strip of bars for the last N samples, with no axes. */
-export function MiniBars({ values, max, series = "chart-1", labels, className, ...props }) {
+export function MiniBars({ values, max, series = "chart-1", labels, className, dir = "ltr", ...props }) {
     const [width, setWidth] = useState();
     const observeWidth = useCallback((node) => {
         if (!node)
@@ -67,5 +67,5 @@ export function MiniBars({ values, max, series = "chart-1", labels, className, .
     });
     const ceiling = max !== undefined && Number.isFinite(max) ? max : largest;
     const named = labels !== undefined;
-    return (_jsx("div", { "data-ds-chart": "mini-bars", role: named ? "group" : undefined, "aria-hidden": named ? undefined : true, className: cn("flex h-6 min-w-0 items-end overflow-hidden", className), ...props, ref: observeWidth, children: buckets.map((bar) => (_jsx(Bar, { percent: height(bar.value, ceiling), fill: FILL[series], label: bar.label }, bar.id))) }));
+    return (_jsx("div", { "data-ds-chart": "mini-bars", dir: dir, role: named ? "group" : undefined, "aria-hidden": named ? undefined : true, className: cn("flex h-6 min-w-0 items-end overflow-hidden", className), ...props, ref: observeWidth, children: buckets.map((bar) => (_jsx(Bar, { percent: height(bar.value, ceiling), fill: FILL[series], label: bar.label }, bar.id))) }));
 }

@@ -12,4 +12,4 @@ export interface MiniBarsProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
     labels?: readonly string[];
 }
 /** A fixed-height strip of bars for the last N samples, with no axes. */
-export declare function MiniBars({ values, max, series, labels, className, ...props }: MiniBarsProps): import("react").JSX.Element;
+export declare function MiniBars({ values, max, series, labels, className, dir, ...props }: MiniBarsProps): import("react").JSX.Element;
