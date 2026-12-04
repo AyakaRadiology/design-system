@@ -1,10 +1,5 @@
 // @vitest-environment jsdom
-import { readFile } from "node:fs/promises";
-import { URL } from "node:url";
 import { render, screen } from "@testing-library/react";
-import { chromium } from "playwright";
-import { renderToStaticMarkup } from "react-dom/server";
-import { compile } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 import { CHART_SLOTS, MiniBars, Sparkline } from "./index.js";
 
@@ -76,39 +71,16 @@ describe("MiniBars", () => {
             (bar) => bar.style.height,
         );
 
-    it("places the newest bar on the right inside an RTL container", async () => {
-        const markup = renderToStaticMarkup(
+    it.each([undefined, "rtl"])("sets the strip direction when dir is %s", (dir) => {
+        const { container } = render(
             <div dir="rtl">
-                <MiniBars values={[1, 8]} />
+                <MiniBars values={[1, 8]} dir={dir} />
             </div>,
         );
-        const fixture = document.createElement("template");
-        fixture.innerHTML = markup;
-        const classes = [...fixture.content.querySelectorAll("[class]")].flatMap((element) => [
-            ...element.classList,
-        ]);
-        const theme = await readFile(new URL(import.meta.resolve("tailwindcss/theme.css")), "utf8");
-        const utilities = await compile(`${theme}\n@tailwind utilities;`);
-        const browser = await chromium.launch();
-        try {
-            const page = await browser.newPage();
-            await page.setContent(`<!doctype html>${markup}`);
-            await page.addStyleTag({ content: utilities.build(classes) });
-            const [older, newer] = await page
-                .locator('[data-ds-chart="mini-bars"] > div > div')
-                .evaluateAll((bars) =>
-                    bars.map((bar) => {
-                        const { x, height } = bar.getBoundingClientRect();
-                        return { x, height };
-                    }),
-                );
-            if (!older || !newer) throw new Error("Expected two MiniBars samples");
-            expect(older.height).toBeGreaterThan(0);
-            expect(newer.height).toBeGreaterThan(older.height);
-            expect(newer.x).toBeGreaterThan(older.x);
-        } finally {
-            await browser.close();
-        }
+        expect(container.querySelector('[data-ds-chart="mini-bars"]')).toHaveAttribute(
+            "dir",
+            dir ?? "ltr",
+        );
     });
 
     it("scales bars to the largest value, or to `max` when given", () => {

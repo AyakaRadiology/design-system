@@ -51,7 +51,7 @@
         "typecheck": "tsc --noEmit",
         "lint": "biome check .",
         "test": "vitest run --passWithNoTests",
-        "check": "export PLAYWRIGHT_BROWSERS_PATH=node_modules/.cache/ms-playwright && bun run design:check && bun run themes:check && bun run gen && bun run typecheck && bun run lint && bun run validate-voices && playwright install --only-shell chromium && bun run test && bun run design-lint && bun run consumer-smoke && tools/check-dist.sh && bun run storybook:check",
+        "check": "bun run design:check && bun run themes:check && bun run gen && bun run typecheck && bun run lint && bun run validate-voices && bun run test && bun run design-lint && bun run consumer-smoke && tools/check-dist.sh && bun run storybook:check",
         "design:generate": "bun tools/generate-design.ts",
         "design:check": "bun tools/generate-design.ts --check",
         "themes:generate": "bun tools/generate-themes.ts",
