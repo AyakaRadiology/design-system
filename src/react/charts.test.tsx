@@ -71,6 +71,18 @@ describe("MiniBars", () => {
             (bar) => bar.style.height,
         );
 
+    it.each([undefined, "rtl"])("sets the strip direction when dir is %s", (dir) => {
+        const { container } = render(
+            <div dir="rtl">
+                <MiniBars values={[1, 8]} dir={dir} />
+            </div>,
+        );
+        expect(container.querySelector('[data-ds-chart="mini-bars"]')).toHaveAttribute(
+            "dir",
+            dir ?? "ltr",
+        );
+    });
+
     it("scales bars to the largest value, or to `max` when given", () => {
         const auto = render(<MiniBars values={[5, 10]} />);
         expect(heights(auto.container)).toEqual(["50%", "100%"]);

@@ -67,6 +67,7 @@ export function MiniBars({
     series = "chart-1",
     labels,
     className,
+    dir = "ltr",
     ...props
 }: MiniBarsProps) {
     const [width, setWidth] = useState<number>();
@@ -104,6 +105,7 @@ export function MiniBars({
     return (
         <div
             data-ds-chart="mini-bars"
+            dir={dir}
             role={named ? "group" : undefined}
             aria-hidden={named ? undefined : true}
             className={cn("flex h-6 min-w-0 items-end overflow-hidden", className)}
