@@ -67,7 +67,9 @@ export const L1: Rule = {
 
     checkTsx(file: string, source: ts.SourceFile, context: RuleContext): RuleFinding[] {
         if (isThemeFile(file, context)) return [];
-        return findInStringLiterals(file, source, "L1", COLOR_LITERAL, MESSAGE, withoutUrls);
+        return findInStringLiterals(file, source, "L1", COLOR_LITERAL, MESSAGE, withoutUrls, {
+            acrossTemplateSpans: true,
+        });
     },
 
     checkCss(file: string, root: postcss.Root, context: RuleContext): RuleFinding[] {

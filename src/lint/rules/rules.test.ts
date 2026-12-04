@@ -83,6 +83,29 @@ describe("L1 — colour literal", () => {
         expect(RULES.L1.checkTsx?.("consumer.tsx", source, context())).toEqual([]);
     });
 
+    it.each([`url("\${spriteUrl}#fade")`, `url('\${x}#fade')`, `url(\${x}#fade)`])(
+        "ignores interpolated SVG filter references: %s",
+        (value) => {
+            const text = `<feGaussianBlur filter={\`${value}\`} />`;
+            const source = parseTsx("consumer.tsx", text);
+            expect(RULES.L1.checkTsx?.("consumer.tsx", source, context())).toEqual([]);
+        },
+    );
+
+    it.each([`\${x} #fff`, `url("\${x}#fade") #fff`])(
+        "reports colours outside interpolated resource URLs: %s",
+        (value) => {
+            const text = `<div style={{background: \`${value}\`}} />`;
+            const source = parseTsx("consumer.tsx", text);
+            expect(RULES.L1.checkTsx?.("consumer.tsx", source, context())).toEqual([
+                expect.objectContaining({
+                    col: text.indexOf("#fff") + 1,
+                    message: expect.stringContaining("colour literal #fff"),
+                }),
+            ]);
+        },
+    );
+
     it.each(["url(#fade) #fff", '#fff url("/icons.svg#add")', "url(#fade) rgb(0 0 0)"])(
         "still reports real colours alongside URLs: %s",
         (value) => {

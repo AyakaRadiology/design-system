@@ -27,11 +27,15 @@ export declare function walk(node: ts.Node, visit: (node: ts.Node) => void): voi
  * attribute, and a rule that only looked at attributes would pass every one of
  * them.
  */
-export declare function forEachStringLiteral(source: ts.SourceFile, visit: (text: string, start: number, offsets?: readonly number[]) => void): void;
+export declare function forEachStringLiteral(source: ts.SourceFile, visit: (text: string, start: number, offsets?: readonly number[]) => void, prepareTemplate?: (text: string) => string): void;
 /**
  * Report every match of `pattern` in every string literal of the file.
  * `prepare` must preserve length so diagnostic offsets stay valid.
+ * `acrossTemplateSpans` applies preparation to the whole template before
+ * matching each fixed chunk at its original source location.
  */
-export declare function findInStringLiterals(file: string, source: ts.SourceFile, rule: RuleId, pattern: RegExp, message: (match: string) => string, prepare?: (text: string) => string): RuleFinding[];
+export declare function findInStringLiterals(file: string, source: ts.SourceFile, rule: RuleId, pattern: RegExp, message: (match: string) => string, prepare?: (text: string) => string, { acrossTemplateSpans }?: {
+    acrossTemplateSpans?: boolean | undefined;
+}): RuleFinding[];
 /** Is this the one file allowed to declare and redefine schema tokens? */
 export declare function isThemeFile(file: string, context: RuleContext): boolean;

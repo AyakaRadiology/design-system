@@ -127,22 +127,35 @@ function templateOffsets(raw) {
  * attribute, and a rule that only looked at attributes would pass every one of
  * them.
  */
-export function forEachStringLiteral(source, visit) {
+export function forEachStringLiteral(source, visit, prepareTemplate) {
+    const preparedChunks = new WeakMap();
     walk(source, (node) => {
-        if (ts.isTemplateLiteralToken(node)) {
+        if (prepareTemplate && ts.isTemplateExpression(node)) {
+            const chunks = [node.head, ...node.templateSpans.map((span) => span.literal)];
+            // Represent each substitution as opaque content during preparation.
+            const prepared = prepareTemplate(chunks.map((chunk) => chunk.text).join("\uFFFC"));
+            let start = 0;
+            for (const chunk of chunks) {
+                const end = start + chunk.text.length;
+                preparedChunks.set(chunk, prepared.slice(start, end));
+                start = end + 1;
+            }
+        }
+        else if (ts.isTemplateLiteralToken(node)) {
             const raw = node.rawText;
             const offsets = raw !== undefined && raw.length !== node.text.length
                 ? templateOffsets(raw)
                 : undefined;
-            visit(node.text, node.getStart() + 1, offsets);
+            const text = preparedChunks.get(node) ?? prepareTemplate?.(node.text) ?? node.text;
+            visit(text, node.getStart() + 1, offsets);
         }
         else if (ts.isStringLiteral(node)) {
             if (ts.isJsxAttribute(node.parent)) {
                 const { text, offsets } = decodeJsxAttribute(node.text);
-                visit(text, node.getStart() + 1, offsets);
+                visit(prepareTemplate?.(text) ?? text, node.getStart() + 1, offsets);
             }
             else {
-                visit(node.text, node.getStart() + 1);
+                visit(prepareTemplate?.(node.text) ?? node.text, node.getStart() + 1);
             }
         }
     });
@@ -150,13 +163,15 @@ export function forEachStringLiteral(source, visit) {
 /**
  * Report every match of `pattern` in every string literal of the file.
  * `prepare` must preserve length so diagnostic offsets stay valid.
+ * `acrossTemplateSpans` applies preparation to the whole template before
+ * matching each fixed chunk at its original source location.
  */
-export function findInStringLiterals(file, source, rule, pattern, message, prepare = (text) => text) {
+export function findInStringLiterals(file, source, rule, pattern, message, prepare = (text) => text, { acrossTemplateSpans = false } = {}) {
     const findings = [];
     forEachStringLiteral(source, (text, start, offsets) => {
         // A fresh RegExp per string: a shared /g/ instance carries lastIndex
         // between calls and would skip roughly half the matches.
-        for (const match of prepare(text).matchAll(new RegExp(pattern.source, `${pattern.flags}g`))) {
+        for (const match of (acrossTemplateSpans ? text : prepare(text)).matchAll(new RegExp(pattern.source, `${pattern.flags}g`))) {
             const index = match.index ?? 0;
             const offset = offsets?.[index] ?? index;
             findings.push({
@@ -166,7 +181,7 @@ export function findInStringLiterals(file, source, rule, pattern, message, prepa
                 message: message(match[0]),
             });
         }
-    });
+    }, acrossTemplateSpans ? prepare : undefined);
     return findings;
 }
 /** Is this the one file allowed to declare and redefine schema tokens? */
