@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { RULE_IDS, SEVERITIES } from "./types.js";
+const CONFIG_KEYS = ["include", "exclude", "themeFile", "rules", "allow"];
 /** A config that cannot be read or does not hold together. Exit code 2. */
 export class ConfigError extends Error {
 }
@@ -106,6 +107,10 @@ export function loadConfig(path) {
     if (typeof parsed !== "object" || parsed === null)
         fail(`${absolute} must contain an object`);
     const raw = parsed;
+    for (const key of Object.keys(raw)) {
+        if (!CONFIG_KEYS.includes(key))
+            fail(`${absolute} contains unknown key ${JSON.stringify(key)}; expected one of ${CONFIG_KEYS.join(", ")}`);
+    }
     if (typeof raw.themeFile !== "string" || raw.themeFile.trim() === "")
         fail(`"themeFile" must name the one file allowed to declare schema tokens`);
     return {
