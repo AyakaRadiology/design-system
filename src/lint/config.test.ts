@@ -35,6 +35,7 @@ describe("loadConfig", () => {
         const config = loadConfig(path);
         expect(config.themeFile).toBe("src/styles/theme.css");
         expect(config.rules.L1).toBe("error");
+        expect(config.rules.L5).toBe("error");
         expect(config.allow).toEqual(VALID.allow);
         expect(path.startsWith(config.root)).toBe(true);
     });
@@ -74,6 +75,15 @@ describe("loadConfig", () => {
 
     it("defaults an absent allowlist to empty", () => {
         expect(load({ ...VALID, allow: undefined }).allow).toEqual([]);
+    });
+
+    it("rejects a misspelled top-level allow key", () => {
+        const { allow, ...config } = VALID;
+        const parse = () => load({ ...config, allowList: allow });
+        expect(parse).toThrow(ConfigError);
+        expect(parse).toThrow(
+            'unknown key "allowList"; expected one of include, exclude, themeFile, rules, allow',
+        );
     });
 
     it.each([

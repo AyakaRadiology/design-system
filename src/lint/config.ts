@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { RULE_IDS, type RuleId, SEVERITIES, type Severity } from "./types.js";
 
+const CONFIG_KEYS = ["include", "exclude", "themeFile", "rules", "allow"];
+
 /**
  * One allowlist entry. The `reason` is not decoration: an allowlist without
  * reasons becomes a list nobody can ever shorten, because no one remembers
@@ -132,6 +134,12 @@ export function loadConfig(path: string): Config {
     rejectDuplicateKeys(text, absolute);
     if (typeof parsed !== "object" || parsed === null) fail(`${absolute} must contain an object`);
     const raw = parsed as Record<string, unknown>;
+    for (const key of Object.keys(raw)) {
+        if (!CONFIG_KEYS.includes(key))
+            fail(
+                `${absolute} contains unknown key ${JSON.stringify(key)}; expected one of ${CONFIG_KEYS.join(", ")}`,
+            );
+    }
 
     if (typeof raw.themeFile !== "string" || raw.themeFile.trim() === "")
         fail(`"themeFile" must name the one file allowed to declare schema tokens`);
