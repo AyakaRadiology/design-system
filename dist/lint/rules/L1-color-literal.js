@@ -72,15 +72,22 @@ export const L1 = {
         if (isThemeFile(file, context))
             return [];
         const findings = [];
-        root.walkDecls((decl) => {
-            const match = COLOR_LITERAL.exec(withoutUrls(decl.value));
+        root.walk((node) => {
+            let value;
+            if (node.type === "decl")
+                value = node.value;
+            else if (node.type === "atrule" && node.name === "apply")
+                value = node.params;
+            else
+                return;
+            const match = COLOR_LITERAL.exec(withoutUrls(value));
             if (!match)
                 return;
             findings.push({
                 rule: "L1",
                 file,
-                line: decl.source?.start?.line ?? 1,
-                col: decl.source?.start?.column ?? 1,
+                line: node.source?.start?.line ?? 1,
+                col: node.source?.start?.column ?? 1,
                 message: MESSAGE(match[0]),
             });
         });

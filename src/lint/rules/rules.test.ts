@@ -189,6 +189,26 @@ describe("L1 — colour literal", () => {
         expect(lines(check("L1", "L1-color-literal/fail.css"))).toEqual([2, 3]);
     });
 
+    it("reports a colour literal at the location of its @apply rule", () => {
+        const ctx = context();
+        const css = postcss.parse(".card { @apply bg-[#fff]; }");
+        expect(RULES.L1.checkCss?.("consumer.css", css, ctx)).toEqual([
+            {
+                rule: "L1",
+                file: "consumer.css",
+                line: 1,
+                col: 9,
+                message: expect.stringContaining("colour literal #fff"),
+            },
+        ]);
+        expect(RULES.L1.checkCss?.(ctx.themeFile, css, ctx)).toEqual([]);
+    });
+
+    it("allows semantic tokens and resource URLs in @apply", () => {
+        const css = postcss.parse(".card { @apply bg-accent bg-[url(#fade)]; }");
+        expect(RULES.L1.checkCss?.("consumer.css", css, context())).toEqual([]);
+    });
+
     it("passes tokens, and does not read a numbered string as a hex", () => {
         expect(check("L1", "L1-color-literal/pass.tsx")).toEqual([]);
         expect(check("L1", "L1-color-literal/pass.css")).toEqual([]);
