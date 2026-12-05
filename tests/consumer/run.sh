@@ -368,23 +368,32 @@ try {
             const three = page.getByRole("radio", { name: "Three" });
 
             await one.focus();
-            await one.press("ArrowDown");
+            await page.keyboard.press("ArrowDown");
+            assert.equal(
+                await two.evaluate((radio) => radio === document.activeElement),
+                true,
+                `trial ${trial}: ArrowDown should focus Two`,
+            );
             assert.equal(await value.textContent(), "two", `trial ${trial}: ArrowDown`);
             assert.equal(await two.getAttribute("aria-checked"), "true");
 
-            await two.press("ArrowRight");
+            await page.keyboard.press("ArrowRight");
             assert.equal(await value.textContent(), "two", `trial ${trial}: ignored ArrowRight`);
             assert.equal(await two.getAttribute("aria-checked"), "true");
             assert.equal(await two.evaluate((radio) => radio === document.activeElement), true);
-            await two.press("ArrowDown");
+            await page.keyboard.press("ArrowDown");
             assert.equal(
                 await value.textContent(),
                 "three",
                 `trial ${trial}: ArrowDown after ArrowRight`,
             );
+            assert.equal(
+                await three.evaluate((radio) => radio === document.activeElement),
+                true,
+                `trial ${trial}: second ArrowDown should focus Three`,
+            );
 
-            await three.focus();
-            await three.press(" ");
+            await page.keyboard.press(" ");
             assert.equal(await value.textContent(), "three", `trial ${trial}: Space`);
             assert.equal(await three.getAttribute("aria-checked"), "true");
         } finally {

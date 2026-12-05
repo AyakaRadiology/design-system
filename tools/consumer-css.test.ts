@@ -1,7 +1,9 @@
+import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 import { expect, it } from "vitest";
 
 const script = readFileSync(new URL("../tests/consumer/run.sh", import.meta.url), "utf8");
@@ -44,4 +46,47 @@ it.each(cases)("consumer assertion rejects a missing %s", (label, declaration) =
     } finally {
         rmSync(work, { recursive: true, force: true });
     }
+});
+
+it("consumer radio probe rejects selection that leaves keyboard focus behind", async () => {
+    const probe = script.match(/radio-browser-probe\.mjs" <<'JS'\n([\s\S]*?)^JS$/mu)?.[1];
+    if (!probe) throw new Error("Cannot find the consumer radio probe");
+
+    const document = { activeElement: "One" };
+    let selected = "One";
+    const press = (key: string) => {
+        // Simulate the defect: select the next radio on ArrowDown without moving focus.
+        if (key === "ArrowDown") selected = document.activeElement === "One" ? "Two" : "Three";
+        if (key === " ") selected = document.activeElement;
+    };
+    const noop = () => {};
+    const page = {
+        goto: noop,
+        locator: () => ({ textContent: () => selected.toLowerCase() }),
+        getByRole: (_role: string, { name }: { name: string }) => ({
+            focus: () => {
+                document.activeElement = name;
+            },
+            press: (key: string) => {
+                // Locator.press focuses its target before dispatching the key.
+                document.activeElement = name;
+                press(key);
+            },
+            getAttribute: () => String(selected === name),
+            evaluate: (check: (radio: string) => boolean) => check(name),
+        }),
+        keyboard: { press },
+    };
+    const context = { newPage: () => page, close: noop };
+    const run: Promise<void> = runInNewContext(
+        `(async () => {\n${probe.replace(/^import .*;$/gmu, "")}\n})()`,
+        {
+            assert,
+            document,
+            chromium: { launch: () => ({ newContext: () => context, close: noop }) },
+            preview: () => ({ httpServer: { address: () => ({ port: 1234 }) }, close: noop }),
+        },
+    );
+
+    await expect(run).rejects.toThrow("trial 1: ArrowDown should focus Two");
 });
