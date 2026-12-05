@@ -93,6 +93,22 @@ describe("globToRegExp", () => {
 });
 
 describe("matchesAny", () => {
+    it.each([
+        "src/legacy/theme.css",
+        "src/legacy/nested/theme.css",
+        "src/modern/theme.css",
+        "src/modern/nested/theme.css",
+    ])("matches %s after slash-terminated alternatives", (path) => {
+        expect(matchesAny(path, ["src/{legacy/,modern/}**/*.css"])).toBe(true);
+    });
+
+    it("requires every alternative, including nested ones, to end in a slash", () => {
+        expect(
+            matchesAny("src/shared/theme.css", ["src/{legacy/,{modern/,shared/}}**/*.css"]),
+        ).toBe(true);
+        expect(matchesAny("src/modern-theme.css", ["src/{legacy/,modern-}**/*.css"])).toBe(false);
+    });
+
     it.each(["\n", "\r", "\u2028", "\u2029"])(
         "matches directory line terminator %j",
         (terminator) => {

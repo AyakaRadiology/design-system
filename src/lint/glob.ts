@@ -17,6 +17,9 @@ const SPECIAL = /[.+^$()|{}[\]\\]/g;
 export function globToRegExp(pattern: string): RegExp {
     // Only balanced braces with a comma at their own depth are alternation.
     const alternation = new Map<number, { end: number; boundaries: number[] }>();
+    const slashTerminatedGroups = new Set<number>();
+    const followsSlash = (index: number) =>
+        pattern[index - 1] === "/" || slashTerminatedGroups.has(index - 1);
     const braces: { start: number; commas: number[] }[] = [];
     for (let i = 0; i < pattern.length; i++) {
         if (pattern[i] === "{") {
@@ -26,7 +29,10 @@ export function globToRegExp(pattern: string): RegExp {
         } else if (pattern[i] === "}") {
             const brace = braces.pop();
             if (brace && brace.commas.length > 0) {
-                alternation.set(brace.start, { end: i, boundaries: [...brace.commas, i] });
+                const boundaries = [...brace.commas, i];
+                alternation.set(brace.start, { end: i, boundaries });
+                // Inner groups close first, so their endings are already known.
+                if (boundaries.every(followsSlash)) slashTerminatedGroups.add(i);
             }
         }
     }
@@ -40,7 +46,7 @@ export function globToRegExp(pattern: string): RegExp {
         for (let i = start; i < end; i++) {
             const char = pattern[i];
             const group = alternation.get(i);
-            const atSegmentStart = i === start ? startsSegment : pattern[i - 1] === "/";
+            const atSegmentStart = i === start ? startsSegment : followsSlash(i);
             if (group) {
                 const close = group.end;
                 // Put a following slash inside each branch so a terminal **
