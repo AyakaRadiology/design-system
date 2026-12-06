@@ -22,7 +22,7 @@ const NON_COLOR = [
 
 /** `dark:` on a utility that sets a colour. */
 const DARK_COLOR_TWIN = new RegExp(
-    String.raw`(?<=^|[\s:])dark:(?:[\w-]+:)*(?!(?:${NON_COLOR})${END})(?:bg|text|border|ring|fill|stroke|outline|shadow|from|to|via)-`,
+    String.raw`(?<=^|[\s:])dark:(?:[\w-]+:)*(?!!?(?:${NON_COLOR})${END})!?(?:bg|text|border|ring|fill|stroke|outline|shadow|from|to|via)-`,
 );
 
 /**

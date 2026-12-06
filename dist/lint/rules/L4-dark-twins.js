@@ -17,7 +17,7 @@ const NON_COLOR = [
     String.raw `bg-\[(?:url|image-set)\([^\]]*\)\]`,
 ].join("|");
 /** `dark:` on a utility that sets a colour. */
-const DARK_COLOR_TWIN = new RegExp(String.raw `(?<=^|[\s:])dark:(?:[\w-]+:)*(?!(?:${NON_COLOR})${END})(?:bg|text|border|ring|fill|stroke|outline|shadow|from|to|via)-`);
+const DARK_COLOR_TWIN = new RegExp(String.raw `(?<=^|[\s:])dark:(?:[\w-]+:)*(?!!?(?:${NON_COLOR})${END})!?(?:bg|text|border|ring|fill|stroke|outline|shadow|from|to|via)-`);
 /**
  * L4 — dark mode is handled in the voice, once.
  *
