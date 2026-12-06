@@ -68,8 +68,10 @@ function rendersNothing(node: ReactNode): boolean {
 export function Field({ label, hint, error, htmlFor, children, className }: FieldProps) {
     const generated = useId();
     let child = Children.only(children);
+    const fragmentKeys: string[] = [];
     // Fragments cannot receive control props; validate and unwrap each layer.
     while (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+        if (child.key !== null) fragmentKeys.push(child.key);
         child = Children.only(child.props.children);
     }
     const existingId = isValidElement<WiredProps>(child) ? child.props.id : undefined;
@@ -113,7 +115,13 @@ export function Field({ label, hint, error, htmlFor, children, className }: Fiel
             >
                 {label}
             </label>
-            {control}
+            {/* Keep the keyed boundaries so changes remount the control. */}
+            {fragmentKeys.reduceRight<ReactNode>(
+                (content, key) => (
+                    <Fragment key={key}>{content}</Fragment>
+                ),
+                control,
+            )}
             {hasHint && (
                 <div id={hintId} className="text-xs text-text-secondary">
                     {hint}

@@ -46,6 +46,26 @@ describe("Field", () => {
         expect(consoleError).not.toHaveBeenCalled();
     });
 
+    it("resets an uncontrolled port when the fragment key changes", async () => {
+        const user = userEvent.setup();
+        const field = (preset: string, port: string) => (
+            <Field label="Port">
+                <Fragment key={preset}>
+                    <input defaultValue={port} />
+                </Fragment>
+            </Field>
+        );
+        const { rerender } = render(field("A", "5432"));
+        const input = screen.getByRole("textbox", { name: "Port" });
+        await user.clear(input);
+        await user.type(input, "5433");
+        rerender(field("A", "5432"));
+        expect(screen.getByRole("textbox", { name: "Port" })).toHaveValue("5433");
+
+        rerender(field("B", "6432"));
+        expect(screen.getByRole("textbox", { name: "Port" })).toHaveValue("6432");
+    });
+
     it.each([
         <></>,
         <>
