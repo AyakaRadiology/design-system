@@ -296,11 +296,13 @@ describe("L4 — dark twin", () => {
     it.each([
         "dark:border-2",
         "dark:bg-cover",
+        "dark:!bg-cover",
         "dark:bg-[url(/images/grid-dark.svg)]",
         "dark:bg-[image:var(--hero)]",
         "dark:bg-[image-set(url(/grid.svg)_1x,url(/grid@2x.svg)_2x)]",
         "dark:hover:bg-[url(/images/grid-dark.svg)]!",
         "dark:text-lg",
+        "dark:!text-lg",
         "text-shadow-lg dark:text-shadow-none",
         "dark:text-shadow-sm",
         "dark:text-shadow-2xs",
@@ -327,6 +329,9 @@ describe("L4 — dark twin", () => {
 
     it.each([
         "dark:bg-white",
+        "text-text dark:!bg-white",
+        "text-text dark:bg-white!",
+        "text-text dark:hover:!bg-white",
         "dark:bg-red-500",
         "dark:bg-[rgb(0,0,0)]",
         "dark:border-gray-700",
