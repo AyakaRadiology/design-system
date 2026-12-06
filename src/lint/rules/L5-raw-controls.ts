@@ -10,14 +10,61 @@ const RAW_CONTROLS: Record<string, string> = {
     dialog: "Dialog",
 };
 
+function unwrap(expression: ts.Expression): ts.Expression {
+    while (
+        ts.isParenthesizedExpression(expression) ||
+        ts.isAsExpression(expression) ||
+        ts.isSatisfiesExpression(expression) ||
+        ts.isNonNullExpression(expression)
+    ) {
+        expression = expression.expression;
+    }
+    return expression;
+}
+
+// Undefined leaves the preceding value in place. False definitely disables
+// multiple selection, while true includes values we cannot resolve syntactically.
+function spreadMultiple(expression: ts.Expression): boolean | undefined {
+    const value = unwrap(expression);
+    if (!ts.isObjectLiteralExpression(value)) return true;
+
+    let multiple: boolean | undefined;
+    for (const property of value.properties) {
+        if (ts.isSpreadAssignment(property)) {
+            multiple = spreadMultiple(property.expression) ?? multiple;
+            continue;
+        }
+        const name = property.name;
+        if (ts.isComputedPropertyName(name)) {
+            const key = unwrap(name.expression);
+            if (!ts.isStringLiteralLike(key)) {
+                multiple = true;
+                continue;
+            }
+            if (key.text !== "multiple") continue;
+        } else if (name.text !== "multiple") {
+            continue;
+        }
+        multiple =
+            !ts.isPropertyAssignment(property) ||
+            unwrap(property.initializer).kind !== ts.SyntaxKind.FalseKeyword;
+    }
+    return multiple;
+}
+
 function mayAllowMultiple(attributes: ts.JsxAttributes): boolean {
-    return attributes.properties.some((attribute) => {
-        if (!ts.isJsxAttribute(attribute) || attribute.name.getText() !== "multiple") return false;
-        const initializer = attribute.initializer;
-        const value =
-            initializer && ts.isJsxExpression(initializer) ? initializer.expression : undefined;
-        return value?.kind !== ts.SyntaxKind.FalseKeyword;
-    });
+    let multiple = false;
+    for (const attribute of attributes.properties) {
+        if (ts.isJsxSpreadAttribute(attribute)) {
+            multiple = spreadMultiple(attribute.expression) ?? multiple;
+        } else if (attribute.name.getText() === "multiple") {
+            const initializer = attribute.initializer;
+            const value =
+                initializer && ts.isJsxExpression(initializer) ? initializer.expression : undefined;
+            multiple = !value || unwrap(value).kind !== ts.SyntaxKind.FalseKeyword;
+        }
+    }
+    return multiple;
 }
 
 /**

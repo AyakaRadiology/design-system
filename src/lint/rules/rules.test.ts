@@ -385,16 +385,29 @@ describe("L4 — dark twin", () => {
 });
 
 describe("L5 — raw control", () => {
-    it.each(["multiple", "multiple={true}", "multiple={allowMultiple}"])(
-        "leaves a select with %s alone",
-        (attribute) => {
-            const file = "consumer.tsx";
-            const source = parseTsx(file, `<select ${attribute} name="labels" />`);
-            expect(RULES.L5.checkTsx?.(file, source, context())).toEqual([]);
-        },
-    );
+    it.each([
+        "multiple",
+        "multiple={true}",
+        "multiple={allowMultiple}",
+        '{...{ multiple: true }} defaultValue={["A", "B"]}',
+        "{...props}",
+        "multiple={false} {...props}",
+        "{...{ multiple: false, ...props }}",
+        "{...{ [key]: true }}",
+    ])("leaves a select with %s alone", (attribute) => {
+        const file = "consumer.tsx";
+        const source = parseTsx(file, `<select ${attribute} name="labels" />`);
+        expect(RULES.L5.checkTsx?.(file, source, context())).toEqual([]);
+    });
 
-    it.each(["<select />", "<select multiple={false} />"])("recommends Select for %s", (jsx) => {
+    it.each([
+        "<select />",
+        "<select multiple={false} />",
+        '<select {...{ name: "labels" }} />',
+        "<select {...{ multiple: false }} />",
+        "<select {...props} multiple={false} />",
+        '<select {...({ ...props, ["multiple"]: false } as const)} />',
+    ])("recommends Select for %s", (jsx) => {
         const file = "consumer.tsx";
         const findings = RULES.L5.checkTsx?.(file, parseTsx(file, jsx), context());
         expect(findings?.[0]?.message).toBe(
