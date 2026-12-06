@@ -34,8 +34,11 @@ function rendersNothing(node) {
 export function Field({ label, hint, error, htmlFor, children, className }) {
     const generated = useId();
     let child = Children.only(children);
+    const fragmentKeys = [];
     // Fragments cannot receive control props; validate and unwrap each layer.
     while (isValidElement(child) && child.type === Fragment) {
+        if (child.key !== null)
+            fragmentKeys.push(child.key);
         child = Children.only(child.props.children);
     }
     const existingId = isValidElement(child) ? child.props.id : undefined;
@@ -60,5 +63,5 @@ export function Field({ label, hint, error, htmlFor, children, className }) {
             "aria-invalid": hasError ? true : child.props["aria-invalid"],
         })
         : child;
-    return (_jsxs("div", { className: cn("flex flex-col gap-1", className), children: [_jsx("label", { id: labelId, htmlFor: controlId, className: "text-xs font-medium tracking-wide text-text-secondary", children: label }), control, hasHint && (_jsx("div", { id: hintId, className: "text-xs text-text-secondary", children: hint })), hasError && (_jsx("div", { id: errorId, role: "alert", className: "text-xs text-danger", children: error }))] }));
+    return (_jsxs("div", { className: cn("flex flex-col gap-1", className), children: [_jsx("label", { id: labelId, htmlFor: controlId, className: "text-xs font-medium tracking-wide text-text-secondary", children: label }), fragmentKeys.reduceRight((content, key) => (_jsx(Fragment, { children: content }, key)), control), hasHint && (_jsx("div", { id: hintId, className: "text-xs text-text-secondary", children: hint })), hasError && (_jsx("div", { id: errorId, role: "alert", className: "text-xs text-danger", children: error }))] }));
 }
