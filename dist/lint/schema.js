@@ -197,13 +197,7 @@ export function validateVoice(css, schema) {
  */
 export function validateScales(css, schema) {
     const declared = collectCustomProperties(css);
-    const violations = [];
-    for (const [name, spec] of Object.entries(schema.tokens)) {
-        if (!spec.required || !SCALE_ROLES.has(spec.role))
-            continue;
-        if (!declared.has(name))
-            violations.push({ code: "missing", token: name, where: ROOT });
-    }
+    const violations = missingFrom(declared, schema, SCALE_ROLES, ROOT);
     violations.push(...checkKnownAndTyped(declared, schema));
     return violations;
 }
