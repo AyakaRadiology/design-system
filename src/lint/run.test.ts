@@ -274,6 +274,38 @@ describe("run", () => {
         },
     );
 
+    it.each([
+        ["NFC", "NFD"],
+        ["NFD", "NFC"],
+    ] as const)(
+        "matches %s allow and exclude patterns against a %s path",
+        (patternForm, fileForm) => {
+            const directory = "src/Café";
+            const file = `${directory}/OldButton.tsx`.normalize(fileForm);
+            const path = `${directory}/OldButton.tsx`.normalize(patternForm);
+            const config = loadConfig(
+                project(
+                    { [file]: "export const OldButton = () => <button />;\n" },
+                    { ...BASE, allow: [{ rule: "L5", path, reason: "legacy button" }] },
+                ),
+            );
+            try {
+                vi.mocked(globSync).mockReturnValueOnce([file]);
+                expect.soft(run(config)).toEqual({ findings: [], exitCode: 0, filesChecked: 1 });
+
+                vi.mocked(globSync).mockReturnValueOnce([file]);
+                const exclude = [`${directory}/*.tsx`.normalize(patternForm)];
+                expect(run({ ...config, allow: [], exclude })).toEqual({
+                    findings: [],
+                    exitCode: 0,
+                    filesChecked: 0,
+                });
+            } finally {
+                rmSync(config.root, { recursive: true, force: true });
+            }
+        },
+    );
+
     it("reports a warn rule without failing the run", () => {
         const configPath = project(
             { "src/a.tsx": OFFENDING, "src/styles/theme.css": THEME },

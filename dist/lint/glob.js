@@ -102,7 +102,8 @@ function normalizePattern(pattern) {
     const prefix = posix.normalize(pattern.slice(0, prefixEnd));
     return (prefix === "./" ? "" : prefix) + pattern.slice(prefixEnd);
 }
-/** Does `path` (relative, `/`-separated) match any of these globs? */
+/** Match relative, `/`-separated paths and globs in canonical Unicode form. */
 export function matchesAny(path, patterns) {
-    return patterns.some((pattern) => globToRegExp(normalizePattern(pattern)).test(path));
+    const normalizedPath = path.normalize("NFC");
+    return patterns.some((pattern) => globToRegExp(normalizePattern(pattern.normalize("NFC"))).test(normalizedPath));
 }

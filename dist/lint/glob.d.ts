@@ -1,3 +1,3 @@
 export declare function globToRegExp(pattern: string): RegExp;
-/** Does `path` (relative, `/`-separated) match any of these globs? */
+/** Match relative, `/`-separated paths and globs in canonical Unicode form. */
 export declare function matchesAny(path: string, patterns: readonly string[]): boolean;
