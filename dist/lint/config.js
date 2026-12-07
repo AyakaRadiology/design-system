@@ -96,6 +96,8 @@ export function loadConfig(path) {
     catch {
         fail(`cannot read ${absolute}`);
     }
+    if (text.startsWith("\uFEFF"))
+        text = text.slice(1);
     let parsed;
     try {
         parsed = JSON.parse(text);

@@ -124,6 +124,7 @@ export function loadConfig(path: string): Config {
     } catch {
         fail(`cannot read ${absolute}`);
     }
+    if (text.startsWith("\uFEFF")) text = text.slice(1);
 
     let parsed: unknown;
     try {
