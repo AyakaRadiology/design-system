@@ -40,6 +40,15 @@ describe("loadConfig", () => {
         expect(path.startsWith(config.root)).toBe(true);
     });
 
+    it("loads the same config with and without a UTF-8 BOM", () => {
+        const json = JSON.stringify(VALID);
+        const path = configFile(json);
+        const config = loadConfig(path);
+
+        writeFileSync(path, `\uFEFF${json}`, "utf8");
+        expect(loadConfig(path)).toEqual(config);
+    });
+
     it("treats a rule the config never names as off", () => {
         expect(load({ ...VALID, rules: { L1: "error" } }).rules).toEqual({
             L1: "error",
