@@ -140,6 +140,16 @@ describe("validateScales", () => {
             { code: "missing", token: "z-modal", where: ":root" },
         ]);
     });
+
+    it("reports a scale token declared only inside a media query", () => {
+        const declaration = "--z-modal: 1000;";
+        const scales = read("tokens/scales.css").replace(declaration, "");
+        const css = `${scales}\n@media (min-width: 768px) { :root { ${declaration} } }`;
+
+        expect(validateScales(css, schema)).toEqual([
+            { code: "missing", token: "z-modal", where: ":root" },
+        ]);
+    });
 });
 
 describe("validateTailwindMapping", () => {
