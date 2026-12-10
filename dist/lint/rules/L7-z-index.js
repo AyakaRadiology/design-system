@@ -63,7 +63,7 @@ export const L7 = {
             });
         });
         root.walkAtRules("apply", (atRule) => {
-            const match = Z_UTILITY.exec(atRule.params);
+            const match = Z_UTILITY.exec(maskNonNumericBrackets(atRule.params));
             if (!match)
                 return;
             findings.push({
