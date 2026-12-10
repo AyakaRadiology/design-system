@@ -36,7 +36,10 @@ export function formatText(findings) {
     // Escape the whole line, including untrusted file names. Only
     // the formatter's own separators may introduce newlines.
     return findings
-        .map((finding) => escapeControls(`${finding.file}:${finding.line}:${finding.col} ${finding.rule} ${finding.severity} ${finding.message}`))
+        .map((finding) => escapeControls(`${finding.file}:${finding.line}:${finding.col} ${finding.rule} ${finding.severity} ${finding.message}`)
+        // Actions trims leading whitespace for :: commands and scans the whole line for ##[.
+        .replace(/^\s*::/u, "./$&")
+        .replaceAll("##[", "##\\u005b"))
         .join("\n");
 }
 /** The CLI body, exported so it can be tested without spawning a process. */

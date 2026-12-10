@@ -118,6 +118,37 @@ it("escapes all terminal controls in text findings", () => {
     }
 });
 
+it.each(["", "  ", "\u00a0"])(
+    "keeps workflow commands in filenames as text (%j prefix)",
+    (space) => {
+        const file = `${space}::error file=README.md,line=1::fake`;
+        const stdout = formatText([
+            { file, line: 7, col: 3, rule: "L7", severity: "error", message: "Unexpected z-index" },
+        ]);
+
+        expect(stdout).not.toMatch(/^\s*::error(?: |::)/u);
+        expect(stdout).toBe(`./${file}:7:3 L7 error Unexpected z-index`);
+    },
+);
+
+it("escapes legacy workflow command markers anywhere in a text finding", () => {
+    const stdout = formatText([
+        {
+            file: "src/##[error]example.tsx",
+            line: 7,
+            col: 3,
+            rule: "L7",
+            severity: "error",
+            message: "Unexpected ##[error] string",
+        },
+    ]);
+
+    expect(stdout).not.toContain("##[");
+    expect(stdout).toBe(
+        "src/##\\u005berror]example.tsx:7:3 L7 error Unexpected ##\\u005berror] string",
+    );
+});
+
 describe("the CLI as a subprocess with stdout on a pipe", () => {
     if (!existsSync(bin) || !existsSync(join(dirname(bin), "../dist/lint/cli.js"))) {
         throw new Error(`${bin} needs a built dist/. Run \`bun run gen\` first.`);
