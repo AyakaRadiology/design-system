@@ -48,7 +48,10 @@ export function formatText(findings: readonly Finding[]): string {
         .map((finding) =>
             escapeControls(
                 `${finding.file}:${finding.line}:${finding.col} ${finding.rule} ${finding.severity} ${finding.message}`,
-            ),
+            )
+                // Actions trims leading whitespace for :: commands and scans the whole line for ##[.
+                .replace(/^\s*::/u, "./$&")
+                .replaceAll("##[", "##\\u005b"),
         )
         .join("\n");
 }
