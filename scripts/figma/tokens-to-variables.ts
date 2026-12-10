@@ -7,6 +7,7 @@ import { oklchToSrgb, parseOklch } from "../../src/color.js";
 import { collectCustomProperties } from "../../src/lint/css.js";
 import {
     parseSchema,
+    SCALE_ROLES,
     type Schema,
     type TokenSpec,
     validateScales,
@@ -61,9 +62,12 @@ const supported = (spec: TokenSpec) =>
     ["color", "length", "duration", "integer", "ratio"].includes(spec.type);
 
 /** CSS cascade for the package's deliberately restricted theme grammar. */
-function declarations(css: string, selectors: string[]): TokenValues {
+function declarations(
+    properties: ReturnType<typeof collectCustomProperties>,
+    selectors: string[],
+): TokenValues {
     const result: TokenValues = {};
-    for (const [name, entries] of collectCustomProperties(css)) {
+    for (const [name, entries] of properties) {
         for (const selector of selectors) {
             const matches = entries.filter((entry) => entry.selector === selector);
             if (matches.length > 1) throw new Error(`Duplicate --${name} in ${selector}`);
@@ -82,7 +86,16 @@ export function loadTokenSource(
     const scalesCss = readFileSync(resolve(root, "tokens/scales.css"), "utf8");
     const scaleErrors = validateScales(scalesCss, schema);
     if (scaleErrors.length) throw new Error(`Invalid scales: ${JSON.stringify(scaleErrors)}`);
-    const scales = declarations(scalesCss, ["@theme", ":root"]);
+    const scaleSelectors = ["@theme", ":root"];
+    const scaleProperties = collectCustomProperties(scalesCss);
+    const scales = declarations(scaleProperties, scaleSelectors);
+    for (const [name, entries] of scaleProperties) {
+        const spec = schema.tokens[name];
+        // Component-scoped properties such as --dialog-surface have no global scale value.
+        const isScaleToken = Object.hasOwn(scales, name) || (spec && SCALE_ROLES.has(spec.role));
+        if (isScaleToken && entries.some(({ selector }) => !scaleSelectors.includes(selector)))
+            throw new Error(`Unsupported selector for --${name} in scales.css`);
+    }
     const voices: TokenSource["voices"] = {};
     const files = readdirSync(resolve(root, "voices"))
         .filter((name) => name.endsWith(".css"))
@@ -97,8 +110,8 @@ export function loadTokenSource(
             if (entries.some((entry) => ![":root", ".dark"].includes(entry.selector)))
                 throw new Error(`Unsupported selector for --${name} in ${file}`);
         }
-        const rootValues = { ...scales, ...declarations(css, [":root"]) };
-        const dark = declarations(css, [".dark"]);
+        const rootValues = { ...scales, ...declarations(properties, [":root"]) };
+        const dark = declarations(properties, [".dark"]);
         const hasDark = Object.keys(dark).length > 0;
         // Dark-only is an explicit source contract, not inferred from a filename.
         const scheme = postcss

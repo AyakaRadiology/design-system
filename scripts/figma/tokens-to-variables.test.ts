@@ -1,5 +1,15 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+    appendFileSync,
+    closeSync,
+    cpSync,
+    mkdirSync,
+    mkdtempSync,
+    openSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -16,6 +26,29 @@ const source = loadTokenSource();
 const plan = tokensToVariables(source);
 
 describe("offline Figma adapter", () => {
+    it("rejects a reduced-motion scale override outside the supported selectors", () => {
+        const root = mkdtempSync(join(tmpdir(), "figma-token-source-"));
+        try {
+            cpSync(new URL("../../tokens/", import.meta.url), join(root, "tokens"), {
+                recursive: true,
+            });
+            mkdirSync(join(root, "voices"));
+            cpSync(
+                new URL("../../voices/base.css", import.meta.url),
+                join(root, "voices/base.css"),
+            );
+            appendFileSync(
+                join(root, "tokens/scales.css"),
+                "\n@media (prefers-reduced-motion: reduce) { :root { --motion-fast: 0ms; } }\n",
+            );
+
+            expect(() => loadTokenSource(root)).toThrow(
+                "Unsupported selector for --motion-fast in scales.css",
+            );
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
     it.each([true, false])("ignores commented color schemes (explicit scheme: %s)", (explicit) => {
         const root = mkdtempSync(join(tmpdir(), "figma-token-source-"));
         try {
@@ -51,10 +84,24 @@ describe("offline Figma adapter", () => {
     });
     it("is deterministic across processes, independent of the working directory", () => {
         const script = new URL("./tokens-to-variables.ts", import.meta.url).pathname;
-        const first = execFileSync("bun", [script], { encoding: "utf8" });
-        const second = execFileSync("bun", [script], { cwd: "/", encoding: "utf8" });
-        expect(first).toBe(second);
-        expect(first).toBe(serializePlan(plan));
+        const work = mkdtempSync(join(tmpdir(), "figma-plan-"));
+        const output = join(work, "plan.json");
+        const run = (cwd?: string) => {
+            const stdout = openSync(output, "w");
+            try {
+                execFileSync("bun", [script], { cwd, stdio: ["ignore", stdout, "inherit"] });
+            } finally {
+                closeSync(stdout);
+            }
+            return readFileSync(output, "utf8");
+        };
+        try {
+            const first = run();
+            expect(first).toBe(run("/"));
+            expect(first).toBe(serializePlan(plan));
+        } finally {
+            rmSync(work, { recursive: true, force: true });
+        }
     });
     it("preserves source modes, semantic names and every schema role", () => {
         expect(plan.collections.map(({ name, modes }) => ({ name, modes }))).toEqual([
