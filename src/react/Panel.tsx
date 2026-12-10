@@ -1,7 +1,8 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "./cn.js";
 
-export interface PanelProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface PanelProps
+    extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "dangerouslySetInnerHTML"> {
     title?: ReactNode;
     /** Supporting text displayed under the title. */
     description?: ReactNode;
@@ -19,15 +20,18 @@ export interface PanelProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"
  * header would still draw its bottom border, which reads as a divider above
  * nothing.
  */
-export function Panel({
-    title,
-    description,
-    actions,
-    contentClassName,
-    children,
-    className,
-    ...props
-}: PanelProps) {
+export function Panel(panelProps: PanelProps) {
+    // Untyped callers can still pass raw HTML. Keep it off the outer div.
+    const {
+        title,
+        description,
+        actions,
+        contentClassName,
+        children,
+        className,
+        dangerouslySetInnerHTML: _dangerouslySetInnerHTML,
+        ...props
+    }: PanelProps & Pick<HTMLAttributes<HTMLDivElement>, "dangerouslySetInnerHTML"> = panelProps;
     const hasHeader = title !== undefined || description !== undefined || actions !== undefined;
     return (
         <div className={cn("rounded-lg border border-border bg-bg", className)} {...props}>

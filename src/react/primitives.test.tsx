@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Button } from "./Button.js";
 import { cn } from "./cn.js";
@@ -183,6 +185,12 @@ describe("Panel", () => {
         render(<Panel title="Tracker">body</Panel>);
         expect(screen.getByText("Tracker")).toHaveClass("text-sm", "font-semibold");
         expect(screen.getByText("body")).toBeInTheDocument();
+    });
+
+    it("strips raw HTML from props supplied by untyped callers", () => {
+        const props = { dangerouslySetInnerHTML: { __html: "<p>x</p>" }, children: null };
+        const markup = renderToStaticMarkup(createElement(Panel, props));
+        expect(markup).toBe(renderToStaticMarkup(<Panel>{null}</Panel>));
     });
 
     it("renders a header when there are only actions", () => {
