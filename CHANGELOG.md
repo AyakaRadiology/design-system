@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.2](https://github.com/AyakaRadiology/design-system/compare/v0.8.1...v0.8.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* [agent-found] dist/lint/cli.js:39 When the pull request Quality Check runs Design Lint in its ([#365](https://github.com/AyakaRadiology/design-system/issues/365)) ([e1c6efe](https://github.com/AyakaRadiology/design-system/commit/e1c6efedce9bb592c83eefd3a9f0827800df8150)), closes [#354](https://github.com/AyakaRadiology/design-system/issues/354)
+* [agent-found] src/lint/config.ts:128 A maintainer saves an existing design-lint.json using their ([#351](https://github.com/AyakaRadiology/design-system/issues/351)) ([55748d8](https://github.com/AyakaRadiology/design-system/commit/55748d864129c516f17182a65c933b8703178bb8)), closes [#348](https://github.com/AyakaRadiology/design-system/issues/348)
+* [agent-found] src/lint/rules/L7-z-index.ts:76 A consumer migrating a third-party widget to layer tokens wr ([#366](https://github.com/AyakaRadiology/design-system/issues/366)) ([5156f07](https://github.com/AyakaRadiology/design-system/commit/5156f07f4c79cfced4ea004ff633ed37e61725c9)), closes [#357](https://github.com/AyakaRadiology/design-system/issues/357)
+* [agent-found] src/lint/run.ts:117 A developer copies an allowlist entry for `src/Café/OldButto ([#349](https://github.com/AyakaRadiology/design-system/issues/349)) ([e3c7cd7](https://github.com/AyakaRadiology/design-system/commit/e3c7cd7f06e7a633d60198c030aa5b9004776ef1)), closes [#346](https://github.com/AyakaRadiology/design-system/issues/346)
+* [agent-found] src/lint/schema.ts:246 A maintainer moves `--z-modal` into a desktop-width media qu ([#350](https://github.com/AyakaRadiology/design-system/issues/350)) ([613e2b6](https://github.com/AyakaRadiology/design-system/commit/613e2b6293acaa97fb293008307bb8ca29bb266c)), closes [#347](https://github.com/AyakaRadiology/design-system/issues/347)
+
 ## [0.8.1](https://github.com/AyakaRadiology/design-system/compare/v0.8.0...v0.8.1) (2026-12-06)
 
 
