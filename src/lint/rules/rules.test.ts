@@ -680,6 +680,7 @@ describe("L7 — z-index literal", () => {
     it.each([
         ["z-50", "z-50"],
         ["fixed z-[9999]", "z-[9999]"],
+        ["[&_.z-50]:z-[60]", "z-[60]"],
     ])("reports the numeric utility in @apply %s", (params, utility) => {
         const file = "consumer.css";
         const css = postcss.parse(`\n.support-widget { @apply ${params}; }`);
@@ -692,6 +693,11 @@ describe("L7 — z-index literal", () => {
                 message: `${utility} — stacking numbers belong to the layer tokens — use z-raised, z-overlay, z-modal or z-toast (or var(--z-modal) in CSS)`,
             },
         ]);
+    });
+
+    it("ignores a numeric class in an @apply arbitrary variant selector", () => {
+        const css = postcss.parse(".widget { @apply [&_.z-50]:z-modal; }");
+        expect(RULES.L7.checkCss?.("consumer.css", css, context())).toEqual([]);
     });
 
     it.each([
