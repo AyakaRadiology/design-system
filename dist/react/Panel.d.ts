@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode } from "react";
-export interface PanelProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface PanelProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "dangerouslySetInnerHTML"> {
     title?: ReactNode;
     /** Supporting text displayed under the title. */
     description?: ReactNode;
@@ -16,4 +16,4 @@ export interface PanelProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"
  * header would still draw its bottom border, which reads as a divider above
  * nothing.
  */
-export declare function Panel({ title, description, actions, contentClassName, children, className, ...props }: PanelProps): import("react").JSX.Element;
+export declare function Panel(panelProps: PanelProps): import("react").JSX.Element;
